@@ -41,10 +41,10 @@ public record BackpackTooltipPalette(
             0xFFFFFFFF,
             0xFF555555,
             0xFF3A3A3A,
-            0xFF8C8C96,
-            0xFF5E5E68,
-            0xF2DCDCE2,
-            0xF2C6C6CE);
+            0xFFC6C6CE,
+            0xFF6E6E78,
+            0xF224242A,
+            0xF216161B);
 
     private static final Map<DyeColor, BackpackTooltipPalette> DYE_PALETTES = new EnumMap<>(DyeColor.class);
     private static final Map<DyeColor, Integer> VANILLA_BASE_RGB = new EnumMap<>(DyeColor.class);

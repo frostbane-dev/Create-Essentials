@@ -193,21 +193,32 @@ class DualUiThemeTest {
                 vanillaTooltip.palette().panelBg(),
                 "VANILLA tooltip inner panel must match VANILLA GUI panel");
 
-        // Unpainted backpack tooltips also respect DARK vs VANILLA
-        BackpackTooltipPalette unpaintedDark = BackpackTooltipPalette.resolve(
-                com.stackultra.essentials.content.backpack.BackpackTooltipData.Tier.MECHANICAL,
-                null,
-                com.stackultra.essentials.content.backpack.BackpackTooltipData.NO_CUSTOM_RGB,
-                ClientConfig.UiTheme.DARK);
-        BackpackTooltipPalette unpaintedVanilla = BackpackTooltipPalette.resolve(
-                com.stackultra.essentials.content.backpack.BackpackTooltipData.Tier.MECHANICAL,
-                null,
-                com.stackultra.essentials.content.backpack.BackpackTooltipData.NO_CUSTOM_RGB,
-                ClientConfig.UiTheme.VANILLA);
-        assertEquals(DarkGuiStyling.COLOR_PANEL, unpaintedDark.panelBg());
-        assertEquals(DarkGuiStyling.PALETTE_VANILLA.panelBg(), unpaintedVanilla.panelBg());
-        assertTrue(relativeLuma(unpaintedVanilla.tooltipBgStart()) >= 180.0);
-        assertTrue(relativeLuma(unpaintedDark.tooltipBgStart()) < 50.0);
+        // Unpainted backpack tooltips respect DARK vs VANILLA across all backpack tiers
+        for (com.stackultra.essentials.content.backpack.BackpackTooltipData.Tier tier :
+                com.stackultra.essentials.content.backpack.BackpackTooltipData.Tier.values()) {
+            BackpackTooltipPalette unpaintedDark = BackpackTooltipPalette.resolve(
+                    tier, null, com.stackultra.essentials.content.backpack.BackpackTooltipData.NO_CUSTOM_RGB,
+                    ClientConfig.UiTheme.DARK);
+            BackpackTooltipPalette unpaintedVanilla = BackpackTooltipPalette.resolve(
+                    tier, null, com.stackultra.essentials.content.backpack.BackpackTooltipData.NO_CUSTOM_RGB,
+                    ClientConfig.UiTheme.VANILLA);
+
+            assertEquals(DarkGuiStyling.COLOR_PANEL, unpaintedDark.panelBg());
+            assertEquals(DarkGuiStyling.PALETTE_VANILLA.panelBg(), unpaintedVanilla.panelBg());
+            assertTrue(relativeLuma(unpaintedVanilla.borderStart()) > relativeLuma(unpaintedDark.borderStart()),
+                    "VANILLA unpainted tooltip border should have a lighter neutral accent than DARK");
+            assertTrue(relativeLuma(unpaintedDark.tooltipBgStart()) < 50.0,
+                    "DARK unpainted tooltip background must stay dark");
+            assertTrue(relativeLuma(unpaintedVanilla.tooltipBgStart()) < 50.0,
+                    "VANILLA unpainted tooltip background must stay dark for crisp text readability");
+
+            // Verify high contrast for standard Minecraft tooltip text colors (white, yellow, gold, green, aqua, gray)
+            int[] tooltipTextColors = {0xFFFFFFFF, 0xFFFFFF55, 0xFFFFAA00, 0xFF55FF55, 0xFF55FFFF, 0xFFAAAAAA};
+            for (int textColor : tooltipTextColors) {
+                assertTrue(DarkGuiStyling.contrastRatio(unpaintedVanilla.tooltipBgStart(), textColor) >= 4.5,
+                        "VANILLA unpainted tooltip text 0x" + Integer.toHexString(textColor) + " must have >= 4.5 contrast");
+            }
+        }
     }
 
     private static double relativeLuma(int argb) {
