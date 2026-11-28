@@ -1,28 +1,45 @@
 modLoader="javafml"
 loaderVersion="[1,)"
-license="All Rights Reserved"
+license="MIT"
+issueTrackerURL="https://github.com/frostbane-dev/Create-Essentials/issues"
+
 [[mods]]
 modId="createessentials"
 version="${file.jarVersion}"
 displayName="Create: Essentials"
-description='''Añade magnetismo rotacional y una mochila mecánica balanceada.'''
+displayURL="https://github.com/frostbane-dev/Create-Essentials"
+logoFile="logo.png"
+credits="Built for Create 6.0+ on NeoForge 1.21.1"
+authors="StackUltra"
+description='''Create-inspired Mechanical, Netherite, and Magnetic Backpacks with an integrated portable toolbox, Rotational & Precision Magnets, Create contraption & Display Link support, and optional Curios integration.'''
+
+[[dependencies.createessentials]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"
+
 [[dependencies.createessentials]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.219,)"
 ordering="NONE"
 side="BOTH"
+
 [[dependencies.createessentials]]
 modId="create"
 type="required"
 versionRange="[6.0.9,)"
 ordering="NONE"
 side="BOTH"
+
 [[dependencies.createessentials]]
 modId="curios"
 type="optional"
 versionRange="[9.2.0,)"
 ordering="NONE"
 side="BOTH"
+
 [[mixins]]
 config="createessentials.mixins.json"

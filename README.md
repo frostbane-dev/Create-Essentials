@@ -1,196 +1,124 @@
+<div align="center">
+
+<img src="docs/logo.png" alt="Create: Essentials Logo" width="128" height="128" />
+
 # Create: Essentials
 
-NeoForge mod for Minecraft **1.21.1** adding Create-inspired Mechanical, Netherite Mechanical, and Magnetic Backpacks along with Rotational and Precision Magnets, persistent DataComponent storage, Create filter/Backtank support, and optional Curios API integration.
+**Create-inspired tiered Mechanical, Netherite, and Magnetic Backpacks with an integrated portable toolbox, Rotational & Precision Magnets, Create contraption & Display Link support, and optional Curios integration.**
 
-## Requirements
-- **Minecraft:** 1.21.1
-- **NeoForge:** 21.1.219+
-- **Create:** 6.0.9+
-- **Curios API (Optional):** 9.2.0+1.21.1
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62B47A?style=flat-square&logo=minecraft&logoColor=white)](https://www.minecraft.net/)
+[![NeoForge](https://img.shields.io/badge/NeoForge-21.1.219+-D96B27?style=flat-square)](https://neoforged.net/)
+[![Create](https://img.shields.io/badge/Create-6.0.9+-C9973B?style=flat-square)](https://modrinth.com/mod/create)
+[![Curios](https://img.shields.io/badge/Curios-Optional-7C5CBF?style=flat-square)](https://modrinth.com/mod/curios)
+[![License: MIT](https://img.shields.io/badge/License-MIT-3B82F6?style=flat-square)](LICENSE)
+
+</div>
 
 ---
 
 ## Core Features
-- **Mechanical & Netherite Mechanical Backpacks:** Placeable and wearable 27-slot backpacks (Chest slot or Curios `back` slot) with auto-restock, quick-transfer, and sorting.
-- **Magnetic Backpack:** Combines a Netherite Mechanical Backpack with a Precision Magnet—pulls nearby items directly into storage with 3 Create filter slots, Whitelist/Blacklist mode, Backtank & kinetic charging, and live open-GUI sync.
-- **Rotational & Precision Magnets:** Tier 1 (2-block pull radius, no GUI) and Tier 2 (10-block pull radius, 3 filter slots, Whitelist/Blacklist mode, live timer readout), rechargeable kinetically or from Create Backtanks.
+
+### Tiered Backpacks
+All backpacks provide **27 storage slots (9×3)**, can be worn in the **Chestplate slot** or the optional **Curios `back` slot**, and can be placed in the world as functional storage blocks.
+
+* **Mechanical Backpack (`createessentials:mechanical_backpack`)** — Starter Create-styled backpack with 27 storage slots, an integrated portable toolbox, quick-transfer & sorting controls, and hover tooltip content previews.
+* **Netherite Mechanical Backpack (`createessentials:netherite_backpack`)** — Fire- and lava-resistant upgrade crafted in a Smithing Table from a Mechanical Backpack, a Netherite Upgrade Smithing Template, and a Netherite Ingot.
+* **Magnetic Backpack (`createessentials:magnetic_backpack`)** — Combines a Netherite Mechanical Backpack with a Precision Magnet into a single wearable/placeable unit:
+  * **10-block item pull radius** with **3 Create filter slots** and **Whitelist / Blacklist** mode.
+  * **Rotational & Backtank Charging:** Charge directly from a Create rotational shaft connected to the top (`+Y`) when placed in-world, or automatically drain air from a worn **Create Backtank** while carried.
+  * **Lossless Upgrade Path:** Upgrading preserves your existing inventory, portable toolbox contents, dye color, custom name, and enchantments.
+
+### Integrated Portable Toolbox, Restock & Dyeing
+* **Portable Toolbox Row:** Built directly into every backpack, accessible via the quick radial wheel (`Alt`, using Create's Toolbox keybind).
+* **Automatic Hotbar Restock:** Toggleable auto-restock refills linked hotbar slots (up to 32 items) from the backpack's toolbox row as you build.
+* **Quick-Transfer & Sorting:** One-click buttons to transfer matching items to/from storage, consolidate partial stacks, and sort strictly the 27 storage slots by **Name**, **Mod**, or **Count**.
+* **16 Dye Colors & Theme-Aware Tooltips:** Dye any backpack with any of the 16 Minecraft dyes for tinted models, dyed leather particles, and color-tinted 9×3 hover tooltip previews.
+* **Dual UI Themes:** Switch between **VANILLA** (classic Minecraft gray container style, default) and **DARK** (custom dark beveled style) in the client config.
+
+### Rotational & Precision Magnets
+* **Rotational Magnet (`createessentials:rotational_magnet` — Tier 1):** Compact item magnet with a **2-block pull radius** and toggleable suction (`G`), no GUI required.
+* **Precision Magnet (`createessentials:precision_magnet` — Tier 2):** Upgraded magnet with a **10-block pull radius**, **3 Create filter slots**, **Whitelist / Blacklist** toggle, and live remaining-time readout (`R` to open).
+* **Kinetic & Backtank Power:** Both magnets hold **5 minutes** of base charge (up to **10 minutes** with Create's `Capacity III` enchantment). Place them in-world and attach Create rotational power to recharge, or carry a Create Backtank to top them up on the move.
+
+### Create Contraptions & Automation
+* **Placeable Blocks & Redstone Comparators:** Place backpacks and magnets in-world (`Sneak + Right-Click`). Placed backpacks emit standard redstone comparator signals based on inventory fill level.
+* **Create Display Link Sources:** Attach a Display Link directly to a placed backpack to read:
+  * **Backpack Fill Level** (`backpack_fill_level`) — percentage or progress bar
+  * **Backpack Item Count** (`backpack_item_count`) — total item count
+  * **Magnetic Charge** (`backpack_charge`) — remaining charge ratio *(Magnetic Backpack)*
+* **Mounted Contraption Storage:** Placed backpacks register as native Create `MountedItemStorage`, allowing Trains, Bearings, Gantries, and Minecart Contraptions to use them as onboard storage.
+* **Mechanical Arm Support:** Mechanical Arms can insert into and extract from placed backpacks directly.
+* **Optional Curios API Support:** Equippable in the Curios `back` slot with full 3D back rendering and keybind support.
 
 ---
 
-## Recent Updates & Changelog
+## Controls & Keybinds
 
-### UI Unification & Redesign
-- **Uniform Dark Gray Theme (`DarkGuiStyling`, `DarkTextButton`):** Unified all screens (**Precision Magnet**, **Mechanical Backpack**, **Netherite Mechanical Backpack**, and **Magnetic Backpack**) with a consistent dark gray beveled panel palette (`#4A4A4A`), recessed dark slots (`#2E2E2E`), warm gold drop-shadowed headers, and beveled dark controls.
-- **Precision Magnet (`RotationalMagnetScreen` / `RotationalMagnetMenu`):** Compact layout with centered title, `Magnet: ON/OFF` and `Blacklist`/`Whitelist` controls, centered `Item Filter` section with 3 filter slots + 30% opacity Create filter ghost icons when empty, and `Time remaining: MMm SSs` readout.
-- **Magnetic Backpack (`MagneticBackpackScreen` / `MagneticBackpackMenu`):**
-  - Replaced the central filter row with a seamless **attached left-side filter panel** holding **3 vertical filter slots** and 30% opacity Create filter ghost hints (hidden when occupied), plus `hasClickedOutside` handling so clicking the left tab never drops held items.
-  - Added dark beveled `Magnet: ON/OFF` and `Blacklist`/`Whitelist` controls wired to existing serverbound packets.
-- **Mechanical & Netherite Backpacks (`BackpackScreen`):** Unified dark gray panel and recessed 9×3 storage + player inventory grids.
+All keybinds can be customized under **Options → Controls → Key Binds → Create: Essentials**:
 
-### Phase 1 — Real-Time Inventory Sync & Magnet Rendering Fixes
-- **Live Open-GUI Inventory Sync:**
-  - Unified `MagneticBackpackTickHandler` and `MagneticBackpackMenu` onto a single shared `BackpackInventory` instance when the player has the backpack open (from hand, player inventory, chest slot, or Curios `back` slot).
-  - Eliminated stale handler overwrites and prevented item loss/duplication when clicking slots or closing the GUI while the magnet is actively pulling items.
-  - Triggered immediate server-to-client `broadcastChanges()` sync on both `containerMenu` and `inventoryMenu` (`MagneticBackpackEquipment`, `BackpackInventory`, `MagneticBackpackMenu`).
-- **Hand/Arm Visibility & Dynamic Enchantment Glint (`MagneticBackpackItem`, `AllPackets`):**
-  - Overrode `shouldCauseReequipAnimation(...)` on `MagneticBackpackItem` so per-tick `CHARGE` / component updates no longer force `ItemInHandRenderer` to push the held backpack off-screen when Magnet is ON or charging, keeping first-person and third-person rendering smooth and visible in all states.
-  - Overrode `isFoil(ItemStack)` on `MagneticBackpackItem` (`ENABLED || super.isFoil(stack)`) so the enchantment glint dynamically turns ON when the magnet is active, cleanly turns OFF when disabled (without leaving `ENCHANTMENT_GLINT_OVERRIDE` stuck), and still preserves glint on genuinely enchanted backpacks.
-  - Updated `AllPackets.handleToggle` to target an open item-backed `MagneticBackpackMenu` first when toggled via the GUI button and sync glint changes immediately across first-person, third-person, inventory, and Curios contexts.
+| Default Key | Action | Description |
+| :--- | :--- | :--- |
+| **`B`** | **Open Backpack** | Opens your worn (Chestplate / Curios `back`) or carried backpack. |
+| **`G`** | **Toggle Magnet** | Toggles item suction ON/OFF for a carried magnet or Magnetic Backpack. |
+| **`R`** | **Open Magnet** | Opens the Precision Magnet filter & status GUI. |
+| **`Alt`** | **Portable Toolbox Radial** | Uses Create's **Toolbox** keybind to open the portable toolbox radial wheel. |
+| **`Sneak + Right-Click`** | **Place / Pick Up** | Places a held backpack or magnet in-world, or picks up a placed one while keeping all contents. |
 
-### Phase 2 — Quick-Transfer & Inventory Sorting (All Backpacks)
-- **Top-Right Utility Controls (`DarkIconButton`, `BackpackScreen`, `MagneticBackpackScreen`):**
-  - **Green Up Arrow (`Transfer matching to storage`):** Moves matching items from the player's inventory into the backpack's 27 storage slots (merging into existing stacks first, then empty storage slots), never moving the open backpack itself, disallowed nested containers, or touching filter slots.
-  - **Red Down Arrow (`Transfer matching to inventory`):** Moves matching items from the backpack's 27 storage slots into the player's inventory (merging first, then empty slots) while preserving exact remainders if inventory fills up and never pulling from filter slots.
-  - **Sort Button (`Sort`):** Consolidates fragmented identical stackable stacks up to `maxStackSize` and deterministically sorts strictly the 27 storage slots using the active sort mode.
-  - **Sort Mode Toggle (`A` / `M` / `#`):** Cycles between **Name**, **Mod**, and **Count** sort modes with localized hover tooltips showing the active mode (`Sort by: Name / Mod / Count`).
-- **Serverbound Networking & Persistence:**
-  - Added `BackpackActionPayload` (`TRANSFER_TO_STORAGE`, `TRANSFER_TO_INVENTORY`, `SORT`, `SET_SORT_MODE`) registered in `AllPackets` with strict server-side menu/validity/enum validation.
-  - Added `SortMode` enum (`NAME`, `MOD`, `COUNT`) and `ExtraDataComponents.SORT_MODE` DataComponent (plus NBT persistence on `MechanicalBackpackBlockEntity` and `MagneticBackpackBlockEntity`), synced live to open menus via `DataSlot`.
-  - Implemented zero-loss/zero-dupe inventory routines in `BackpackInventoryOps` and shared `IBackpackMenu` interface across `BackpackMenu` and `MagneticBackpackMenu`.
+---
 
-### Phase 3 — Native Backpack Hover Tooltip Preview & Per-Color Tinting
-- **Zero-Dependency Minimalist Hover Preview (`BackpackTooltipData`, `ClientBackpackTooltip`):**
-  - Implemented `Item#getTooltipImage(ItemStack)` across **Mechanical Backpack**, **Netherite Mechanical Backpack**, and **Magnetic Backpack**, registered via NeoForge's `RegisterClientTooltipComponentFactoriesEvent`.
-  - Safely reads strictly the **27 storage slots (9×3)** from `AllDataComponents.BACKPACK_INVENTORY` without mutating stacks, allocating capabilities, or leaking the Magnetic Backpack's 3 filter slots.
-  - Renders a clean, minimalist beveled **9×3 slot grid** matching the uniform dark gray mod UI (no header clutter, no progress bar, no slot counter); empty/fresh backpacks gracefully display a subtle `"Empty"` line.
-- **Per-Color Background Tinting (`BackpackTooltipPalette`, `ClientEvents`):**
-  - Default/unpainted backpacks use the uniform dark gray panel style, while all **16 `DyeColor` variants** and custom `DataComponents.DYED_COLOR` backpacks cleanly tint the tooltip panel background and border gradient while keeping inner slots dark and readable.
+## Recipes & Enchantments
 
-### QA Polish & Bug Fixes
-- **Magnet Filter Persistence & Matching (`RotationalMagnetMenu`, `MagneticBackpackMenu`, `MagnetTickHandler`, `MagneticBackpackTickHandler`):**
-  - Filter slot changes now persist immediately to `AllDataComponents.MAGNET_FILTERS` / `BACKPACK_FILTERS` and sync to the client on click (not just on close), preserving exact 3-slot positions.
-  - Both Precision Magnet and Magnetic Backpack now accept both standard items and Create filter items (`FilterItem` / `ListFilter` / `AttributeFilter`) in all 3 filter slots and strictly enforce Whitelist/Blacklist mode.
-- **Independent Multi-Item Toggle & Open Targeting (`AllPackets`, `BlacklistTogglePayload`, `MagnetEquipment`, `MagneticBackpackEquipment`, `MagneticBackpackTickHandler`):**
-  - Clicking `Magnet: ON/OFF` or `Blacklist`/`Whitelist` inside a Precision Magnet or Magnetic Backpack GUI now toggles **exclusively** the exact open item instance, synced live via `DataSlot`.
-  - Magnet toggle keybind uses strict context-aware priority (**Main hand → Offhand → Curios/Equipped → Rest of inventory**) so multiple magnets or magnetic backpacks toggle and operate independently without interfering with each other.
+### Progression Overview
+| Item | Crafting Method | Ingredients |
+| :--- | :--- | :--- |
+| **Mechanical Backpack** | Crafting Table | 2× Leather, 1× Cogwheel, 2× Chest, 1× Any Create Toolbox, 2× Andesite Casing, 1× Brass Ingot |
+| **Netherite Mechanical Backpack** | Smithing Table | Netherite Upgrade Template + Mechanical Backpack + Netherite Ingot |
+| **Rotational Magnet** | Create Mechanical Crafting (3×3) | 4× Iron Ingot, 1× Cogwheel, 2× Brass Ingot, 1× Precision Mechanism, 1× Electron Tube |
+| **Precision Magnet** | Create Mechanical Crafting (3×3) | 2× Precision Mechanism, 1× Nether Star, 2× Electron Tube, 1× Rotational Magnet, 2× Brass Ingot, 1× Netherite Ingot |
+| **Magnetic Backpack** | Crafting Table | Netherite Mechanical Backpack + Precision Magnet *(preserves contents, toolbox, dye, name, and enchantments)* |
+| **Dyed Backpacks** | Crafting Table | Any Backpack + Any of the 16 Minecraft Dyes |
 
-### Phase 4 — Portable Create Toolbox Integration & 16-Color Variant Readiness
-- **Codec-Safe 8-Compartment Portable Toolbox (`PortableToolboxInventory`, `ExtraDataComponents`):**
-  - Integrated an 8-compartment Create-style toolbox across **Mechanical**, **Netherite Mechanical**, and **Magnetic Mechanical** backpacks (up to **256 items** per compartment via 8 × 4 backing `ItemStack`s + 8 persistent reserved filter slots, completely avoiding Minecraft 1.21.1's `ItemStack.CODEC` count-99 limit).
-  - Persists seamlessly across DataComponents (`TOOLBOX_CONTENTS`, `TOOLBOX_FILTERS`, `TOOLBOX_RESTOCK`), placed block entities, and upgrades.
-  - Hardened anti-nesting (`BackpackHelper.isNestedContainer`) to block backpacks, shulker boxes, Create toolboxes (`#create:toolboxes`), bundles, and items with `CONTAINER`/`BUNDLE_CONTENTS` or `Capabilities.ItemHandler.ITEM`.
-- **GUI & Radial Menu (`BackpackScreen`, `MagneticBackpackScreen`, `PortableToolboxRadialScreen`, `PortableToolboxHandler`, `BackpackToolboxPayload`):**
-  - Added a seamless attached right-side `2×4` Toolbox panel with compact 3-digit counts (up to `256`), empty reserved-filter ghost hints (click to clear), and a persisted per-backpack **Restock ON/OFF** toggle.
-  - Strictly isolated toolbox slots from Phase 2 quick-transfer arrows, sorting, and Magnetic Backpack filter slots.
-  - Added `Alt` (`AllKeys.TOOLBELT`) radial wheel supporting 32-item equip, live auto-refill while Restock is ON, center **Return**, full `ExtendoGripItem` mainhand/offhand protection, and one-click handoff to nearby placed Create Toolboxes.
-- **Minimalist Hover Tooltip Toolbox Row & Priority Magnet Routing:**
-  - Extended `BackpackTooltipData` / `ClientBackpackTooltip` with a cleanly separated minimalist 8-slot toolbox row below the 9×3 grid (counts up to `256`, reserved ghost markers, no progress bars or `X/27` clutter) and centralized color resolution (`BackpackColorHelper`) ready for 16 `DyeColor` variants.
-  - Updated `MagneticBackpackTickHandler` to route magnetized items (after Whitelist/Blacklist filtering) into matching/reserved toolbox compartments first (with live open-GUI sync), falling back to the 27 main storage slots.
-- **Crafting & Upgrade Progression:**
-  - Updated `mechanical_backpack.json` to require `#create:toolboxes`, and updated `MagneticBackpackRecipe` (alongside smithing to Netherite) to preserve all backpack DataComponents (`BACKPACK_INVENTORY`, `TOOLBOX_CONTENTS`, `TOOLBOX_FILTERS`, `TOOLBOX_RESTOCK`, `SORT_MODE`, `DYED_COLOR`) and magnet filter/blacklist state.
+### Enchantments
+* **Capacity (`create:capacity` I–III):** Applicable to the **Rotational Magnet**, **Precision Magnet**, and **Magnetic Backpack**. Scales maximum charge duration from **5 minutes** (un-enchanted) up to **10 minutes** (Capacity III).
 
-### Phase 5 — Toolbox Layout Polish, Create-Style Ghost Slots, Tooltip Fix & Real-Time Radial Sync
-- **Toolbox Bar Repositioning & Pixel-Perfect Alignment (`BackpackMenu`, `BackpackScreen`, `MagneticBackpackMenu`, `MagneticBackpackScreen`, `RotationalMagnetScreen`):**
-  - Moved the 8-slot horizontal **Toolbox** bar (including the `"Toolbox"` label and `"Restock: ON/OFF"` toggle) directly beneath the 27-slot backpack storage grid and above the player's `"Inventory"` section inside a single unified beveled panel (`176×213` for Mechanical/Netherite, `176×232` + flush-top left filter tab for Magnetic), with updated slot coordinates and `hasClickedOutside` bounds.
-  - Refined **Magnet ON/OFF** and **Whitelist/Blacklist** button proportions (`79×14`, `4px` center gap) and aligned all top-right utility buttons (`12×12`), dividers, and `"Restock: ON/OFF"` (`74×14`) flush with the 9-column slot edges (`7..169`).
-- **Create-Style Ghost/Reserved Slot Previews (`PortableToolboxInventory`, `BackpackInventoryOps`, `BackpackTooltipData`, `ClientBackpackTooltip`):**
-  - Removing the last item from a toolbox compartment now preserves a persistent translucent ghost preview (`TOOLBOX_FILTERS` DataComponent + BlockEntity NBT) so priority routing and hotbar restock links remain intact.
-  - Clicking or shift-clicking an empty reserved slot with an empty cursor explicitly clears the ghost preview; inserting a different item into an empty reserved slot safely replaces the reservation; non-empty slots can never be accidentally cleared, overwritten, or truncated (strict `1` / `64` / `256` stack caps enforced with zero item loss or duplication).
-- **Backtank Recharge Tooltip Clipping Fix (`TooltipWidthGuard`, `ClientEvents`, `en_us.json`, `MagnetTickHandler`):**
-  - Replaced the Unicode ellipsis in `createessentials.tooltip.charging` with crisp ASCII `"Charging..."` and added a zero-height `TooltipWidthGuard` via `RenderTooltipEvent.GatherComponents` so Precision Magnet and Magnetic Backpack hover tooltips never clip, wrap awkwardly, or touch the right border while recharging from a Create Backtank.
-  - Added immediate `MagnetEquipment.syncMagnet` calls on charge/charging state transitions.
-- **Real-Time Radial Menu (`Alt`) Sync & Stale Slot Fix (`SyncToolboxLinksPayload`, `BackpackToolboxPayload`, `PortableToolboxHandler`, `PortableToolboxOverlay`, `PortableToolboxRadialScreen`, `CuriosBackpackIntegration`, `AllPackets`):**
-  - Extended `SyncToolboxLinksPayload` to carry the full server-authoritative 8-compartment live snapshot (`displayItems`, exact `0..256` counts, `hasBackpack`, locked hotbar bitmask, and Restock state) pushed immediately on every GUI mutation, menu close, suction routing, equip/return, and explicit `REQUEST_SYNC` when opening the radial wheel.
-  - Added automatic hotbar-link re-binding (`rebindMovedLinks`) when items are moved or sorted between toolbox compartments, unified `B` (`OpenBackpackPayload`) and `Alt` (`PortableToolboxHandler`) backpack targeting priority (**Curios → Chest → Main → Off → Inv**), hardened Curios `"back"` sync, added empty-hotbar fallback when holding the backpack, and matched `AllKeys.TOOLBELT` key release via `InputConstants.getKey`.
-- **Automated Unit Tests (`PortableToolboxSafetyAndSyncTest`, `BacktankChargeStabilityTest`):**
-  - Enabled ModDevGradle JUnit 5 testing and added 13 unit tests verifying `1`/`64`/`256` stack caps, ghost-slot zero-loss click/clear/replace/swap safety, DataComponent & BlockEntity NBT round-trips, sorting count conservation, slot-move link re-binding/live overlay synchronization, and Backtank charge/hysteresis stability.
+---
 
-### Backtank Recharge Stability & Tooltip Jitter Fix
-- **Same-Tick Backtank Sustainment & Hysteresis (`BacktankChargeController`, `BacktankSupport`, `MagnetTickHandler`, `MagneticBackpackTickHandler`):**
-  - Extracted a shared per-stack `BacktankChargeController` that sustains active 1-tick operational drain directly from available Backtank air in the same tick (eliminating `04:59 ↔ 05:00` oscillation at 100% charge), isolates fractional air remainders per item stack, uses single-Backtank reference capacity (`BacktankSupport.referenceMaxAir`), and applies a 25-tick hysteresis window so `CHARGING` never flickers between ticks.
-- **Constant-Height Inline Charging Tag (`ChargeDisplay`, `RotationalMagnetItem`, `MagneticBackpackItem`, `en_us.json`):**
-  - Moved the hover tooltip charging indicator inline onto the `Status:` line (`Status: Enabled (Charging)`) instead of dynamically inserting/removing a separate vertical `"Charging..."` line, completely eliminating vertical tooltip and backpack preview grid jitter.
+## Configuration
 
-### 3D Blockbench Assets & 16x Pixel-Art Textures (`create_essentials_assets/`)
-- **Editable Blockbench Projects, Java Block JSONs, and Zero-Overlap 64×64 Atlases:**
-  - Added complete, Blockbench-ready `.bbmodel` (v4.10 `java_block`), Minecraft Java `.json`, and 16x pixel-density `.png` texture deliverables under `create_essentials_assets/{bbmodel,models,textures}/` with `[0, 16]` block bounds, organized outliner groups, zero UV overlap, and exact `[8, 8, 8]` Create shaft centering:
-    - **`mechanical_backpack` & `netherite_mechanical_backpack`:** Sculpted leather/brass and Netherite-armored backpacks with visible 3D recessed rear cogwheels, upper side gear windows, bellowed side pockets, and front-mounted Create-style toolboxes (**no shoulder straps, no kinetic shaft**).
-    - **`rotational_magnet` & `precision_magnet`:** Curved U-shaped crimson/cobalt and Tier 2 Netherite/gold-trimmed horseshoe magnets with open front U-arches and rear/back curved-face 3D Create brass cogwheel housings + centered `4×4` spinning shafts (`X: [6, 10], Y: [6, 10], Z: [12.5, 16]`).
-    - **`magnetic_backpack`:** Netherite-accented backpack with integrated side polarity indicator plates, sculpted lower side U-magnet pods, front Create-style toolbox, **no shoulder straps**, and a **top-mounted vertical spinning shaft** + horizontal 3D cogwheel input (`X: [6, 10], Y: [13.75, 16], Z: [6, 10]`).
-- **Live Mod Resource Integration (`src/main/resources/assets/createessentials/`, `AllBlocks`):**
-  - Wired all 5 `64×64` textures into `textures/block/` (`mechanical_backpack.png`, `netherite_backpack.png`, `rotational_magnet.png`, `precision_magnet.png`, `magnetic_backpack.png`) and updated all `models/block/*.json` texture references (`createessentials:block/<name>`) and `models/item/*.json` parent bindings.
-  - Updated `blockstates/rotational_magnet.json`, `blockstates/precision_magnet.json`, and `blockstates/magnetic_backpack.json` with full `facing` orientation rotations while preserving `netherite=false/true` variants on `blockstates/mechanical_backpack.json`.
-  - Added `.noOcclusion()` to backpack and magnet block properties in `AllBlocks` so non-full-cube models render cleanly without culling adjacent block faces.
+Client settings are stored in `config/createessentials-client.toml` and can also be edited in-game via NeoForge's **Mods → Create: Essentials → Config** screen:
 
-### Rebuilt Industrial Magnets & Live Kinetic Shaft Rotation
-- **Clean 20-Cube Horseshoe Silhouette (`rotational_magnet`, `precision_magnet`):**
-  - Synced Tier 1 (`rotational_magnet`) directly from the refined 20-cube `rotational_magnet.bbmodel` (14 static + 6 rotating, strictly within `[0, 16]` bounds) and aligned Tier 2 (`precision_magnet`) to the exact same clean 20-cube silhouette in dark volcanic Netherite, forged iron shoes, gilded brass accents, and subtle inner polarity indicators.
-  - Preserved clean 4-group Blockbench outliners (`magnet_poles`, `magnet_arms`, `static_housing`, `rotating_shaft`), `64×64` 16x pixel-art textures, and single rear Create cogwheel + `4×4` kinetic shaft flush to `Z = 16`.
-- **Split Kinematics & In-Game Rotation (`AllPartialModels`, `RotationalMagnetVisual`, `RotationalMagnetRenderer`, `ClientEvents`, `RotationalMagnetBlock`):**
-  - Split in-world block models (`models/block/rotational_magnet.json`, `precision_magnet.json`) into 14-cube static bodies plus 6-cube rotating partial models (`models/block/rotational_magnet_shaft.json`, `precision_magnet_shaft.json`) while keeping complete 20-cube assembled item models in `models/item/`.
-  - Implemented GPU-instanced Flywheel rotation (`RotationalMagnetVisual`) and `KineticBlockEntityRenderer` fallback (`RotationalMagnetRenderer`), registered both in `ClientEvents`, and aligned `RotationalMagnetBlock.hasShaftTowards` strictly with the rear `facing.getOpposite()` shaft face.
-- **Handheld Display Transform Polish (`models/item/`, `.bbmodel`):**
-  - Updated `firstperson_righthand`, `firstperson_lefthand` (`rotation: [76, 18, -16]`, `translation: [1, 2.75, 0]`, `scale: [0.52, 0.52, 0.52]`) and `thirdperson_righthand`, `thirdperson_lefthand` (`rotation: [78, 8, 0]`, `translation: [0, 2, 0.75]`, `scale: [0.45, 0.45, 0.45]`) on both magnets so the upright horseshoe silhouette and metallic pole tips read cleanly in-hand while tucking the rear gear/shaft into the grip.
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `uiTheme` | `VANILLA` \| `DARK` | `VANILLA` | Selects the visual style for all backpack and magnet GUIs (`VANILLA` = classic Minecraft gray, `DARK` = custom dark beveled theme). |
 
-### Placed-Block Shadow Fix & Upward (`+Y`) Magnet Charging Orientation
-- **Eliminated Dark Placement Shadows (`AllBlocks`, `RotationalMagnetBlock`, `MechanicalBackpackBlock`, `MagneticBackpackBlock`, `RotationalMagnetRenderer`):**
-  - Added `.isViewBlocking((s, l, p) -> false)`, `.isSuffocating((s, l, p) -> false)`, and `.isRedstoneConductor((s, l, p) -> false)` alongside `.noOcclusion()` in `AllBlocks`.
-  - Replaced default full-cube hitboxes with accurate non-full `VoxelShape`s and overrode `getShadeBrightness` (`1.0F`), `propagatesSkylightDown` (`true`), and `getLightBlock` (`0`) across magnets and backpacks so placed models never darken adjacent blocks or themselves.
-  - Updated `RotationalMagnetRenderer` to sample clean packed light directly at `be.getBlockPos()` via `LevelRenderer.getLightColor(...)`.
-- **Fixed Upward (`+Y`) Kinetic Charging Orientation (`RotationalMagnetBlock`, `RotationalMagnetVisual`, `RotationalMagnetRenderer`, `blockstates/rotational_magnet.json`, `blockstates/precision_magnet.json`):**
-  - Locked magnet placement (`getStateForPlacement`), default state (`FACING = DOWN`), rotation axis (`Direction.Axis.Y`), shaft connection (`hasShaftTowards` → `Direction.UP` only), Flywheel/BER partial transforms (`Direction.UP`), and magnet blockstates (`"x": 90`) so both magnets always stand upright with their charging shaft input facing upward (`+Y`).
-  - Added JUnit 5 coverage in `BlockLightingAndMagnetOrientationTest`.
-- **Refined 15-Cube Boxy-Back & Thick-Cog Magnet Geometry (`rotational_magnet`, `precision_magnet`):**
-  - Replaced the tapered stepped rear arch with a cleaner square/boxy Minecraft U-bridge (`rear_bridge_left`, `rear_bridge_right`), flattened pole ends completely flush with the arm cross-section (`3.25×4.0`, zero bulging step), thickened the rotating rear cogwheel body (`2.0` voxels along Z) with shorter, stubbier prongs (`radius 3.6`), synced `RotationalMagnetBlock.SHAPE` (`8` static + `7` rotating cubes, zero-overlap `64×64` textures), and standardized all Tier 1 workspace assets under `rotational_magnet`.
-  - Synced the latest updated `create_essentials_assets/models/rotational_magnet.json` and `textures/rotational_magnet.png` into `src/main/resources/assets/createessentials/` (`textures/block/rotational_magnet.png`, split static `models/block/rotational_magnet.json` + rotating `models/block/rotational_magnet_shaft.json`, and complete `models/item/rotational_magnet.json`).
-- **Shared Rear Wheel Assembly & Subtle Pixel-Art Corner Chamfer (`rotational_magnet`, `precision_magnet`):**
-  - Transferred `rotational_magnet`'s exact `static_housing` and `rotating_shaft` geometry, pivots, UV rects, and `408` wheel pixels into `precision_magnet` (pruning `124` leftover unreferenced pixels from both `64×64` atlases).
-  - Applied a crisp 1-voxel outer rear corner chamfer (`rear_bridge_*_main` + `rear_bridge_*_back`, `16` total cubes = `10` static + `6` rotating) with exact proportional UVs across all `.bbmodel`, block, shaft partial, item `.json`, and `.png` files in both `create_essentials_assets/` and `src/main/resources/assets/createessentials/`.
-  - Recolored only the `64` upper `kinetic_shaft` texels on both `rotational_magnet.png` and `precision_magnet.png` (plus embedded `.bbmodel` textures) to match Create's `netherite_backtank.png` shaft cap and slate-plum side palette with zero geometry, UV, JSON, or code changes.
-  - Added dedicated opaque `16×16` metallic break/hit particle textures (`textures/block/rotational_magnet_particle.png` in brushed steel and `textures/block/precision_magnet_particle.png` in forged Netherite with subtle brass flecks) and wired them to the `"particle"` key on both magnets' block, shaft, and item models.
-- **Codebase Cleanup, Safe Stack Sync & Magnetic Backpack GUI Charge Readout:**
-  - Removed the 4 unused decompiled Create reference files tracked outside `src/` (`assets/create/lang/en_us.json`, `com/simibubi/create/...`).
-  - Removed the dead `EquipmentSlot.CHEST` check from `MagnetEquipment.syncMagnet` and added `StackSyncHelper` three-tier slot matching (exact reference → unique same-components → unique same-item, refusing ambiguous writes) across `MagnetEquipment`, `MagneticBackpackEquipment`, and `CuriosBackpackIntegration`.
-  - Added live `DataSlot` synchronization for `charge`, `maxCharge`, and `charging` in `MagneticBackpackMenu` and rendered a centered `Time remaining: MMm SSs` readout, color-coded horizontal charge bar (`DarkGuiStyling.drawHorizontalBar`), and detailed hover tooltip below the `Magnet: ON/OFF` controls in `MagneticBackpackScreen`.
-  - Deduplicated kinetic charging, particle/chime effects, and Goggles tooltip lines into `KineticChargeHelper` (`RotationalMagnetBlockEntity`, `MagneticBackpackBlockEntity`) and filter evaluation into `MagnetFilterHelper` (`MagnetTickHandler`, `MagneticBackpackTickHandler`, `MagneticBackpackBlockEntity`), covered by new JUnit 5 tests in `CleanupAndHelpersTest`.
-- **Deep Audit Hardening — Anti-Duplication, Kinetic Axis, Lifecycle Safety & Performance:**
-  - **Container Validity & Open-Slot Locking (`MenuValidationHelper`, `BackpackMenu`, `MagneticBackpackMenu`, `RotationalMagnetMenu`):** Hardened `stillValid` to verify `!blockEntity.isRemoved()`, same dimension, and `<= 64.0D` reach for placed blocks and live stack possession for carried items, while locking open backpack/magnet inventory slots against `PICKUP`, `QUICK_MOVE`, `SWAP`, `THROW`, and `PICKUP_ALL`.
-  - **Magnetic Backpack Upward (`+Y`) Kinetic Axis (`MagneticBackpackBlock`):** Locked `getStateForPlacement` to horizontal facing, `getRotationAxis` to `Direction.Axis.Y`, and `hasShaftTowards` to `Direction.UP` so vertical shafts connect cleanly to the top kinetic input.
-  - **Pickup Delay, Spectator & Restock Safety (`ItemPullHelper`, `MagnetTickHandler`, `MagneticBackpackTickHandler`, `BackpackRestockHandler`, `BackpackEquipment`):** Respected `itemEntity.hasPickUpDelay()` (protecting `Q`-dropped items and `setNeverPickUp()` displays), skipped spectator/dead players, deferred restock on toolbox-linked hotbar slots, matched exact `DataComponents` + hotbar slot index on restock, and unified `BackpackEquipment.syncBackpack` with `StackSyncHelper`.
-  - **Place → Break DataComponent Preservation (`BlockItemComponentHelper`, `MechanicalBackpackBlockEntity`, `MagneticBackpackBlockEntity`, `RotationalMagnetBlockEntity`, `MechanicalBackpackBlock`):** Preserved `CUSTOM_NAME`, `DYED_COLOR`, and all `ENCHANTMENTS` across place/save/load/break cycles, and initialized `MechanicalBackpackBlockEntity.netherite` directly from the `NETHERITE` blockstate property for Schematicannon/`/setblock` placements.
-  - **Menu Sync, Packet Safety, Lifecycle Cleanup & Idle Optimization (`AllPackets`, `RotationalMagnetTogglePayload`, `BlacklistTogglePayload`, `PortableToolboxHandler`):** Fixed `RotationalMagnetMenu` client `DataSlot` reads, synced all initial fields in `extraData` (`writeItemOpenData`), prevented toggle/blacklist GUI packets from falling through on mid-flight menu close, fixed `QUICK_CRAFT` drag-split over filter slots, added `ServerStopping`/`Respawn`/`ChangedDimension` cleanup + Creative-mode unlink validation, eliminated idle per-tick deserialization, deleted unused `GuiStyling.java`, and expanded JUnit 5 coverage (`AuditFixesTest`, `BlockLightingAndMagnetOrientationTest`).
-- **Menu, Screen & Equipment Deduplication Refactor:**
-  - Extracted `AbstractBackpackMenu` (`BackpackMenu`, `MagneticBackpackMenu`), `AbstractBackpackScreen` (`BackpackScreen`, `MagneticBackpackScreen`), and `MagneticEquipmentHelper` (`RotationalMagnetItem`, `MagneticBackpackItem`), and delegated `MagneticBackpackEquipment.syncMagneticBackpack` to `BackpackEquipment.syncBackpack` with zero visual, layout, packet, or behavioral changes.
-- **Q-Drop Visual Ghost-Duplication & Slot Sync Fix (`DropSyncHandler`, `MenuValidationHelper`, `BackpackEquipment`, `MagnetEquipment`, `PortableToolboxHandler`, `AbstractBackpackMenu`, `RotationalMagnetMenu`):**
-  - Added authoritative post-drop hotbar slot resync (`DropSyncHandler` via `onDroppedByPlayer` + `ItemTossEvent` sending `ClientboundContainerSetSlotPacket` with exact `menu.containerId`, incremented `stateId`, and slot index) so in-flight per-tick charge/toolbox sync packets racing with `LocalPlayer.drop()` and vanilla `ServerPlayer.drop()`'s silent `setRemoteSlot()` can no longer strand a permanent visual ghost item in the hotbar.
-  - Removed cross-menu `player.inventoryMenu.broadcastChanges()` calls while another container is open (`BackpackEquipment`, `MagnetEquipment`, `PortableToolboxHandler`) to stop uncoordinated `windowId = 0` hotbar packets from leaking during `handleContainerClick` or overwriting freshly dropped slots on menu close, and guarded fallback broadcasts to matched slots only.
-  - Synced `lockedInventorySlot` in item-open menu data (`BackpackMenu`, `MagneticBackpackMenu`, `RotationalMagnetMenu`) so client-side `mayPickup`, `canDragTo`, `canTakeItemForPickAll`, `quickMoveStack`, and `clicked` block `Q`/`PICKUP`/`QUICK_MOVE`/`SWAP`/`PICKUP_ALL` identically to the server without mutating local slots, and removed premature `sendAllDataToRemote()` inside suppressed `handleContainerClick` handling.
-  - Added JUnit 5 regression coverage in `DropAndSlotSyncTest` (30/30 tests passing).
-- **Strictly Optional Curios Soft-Compat & Full Native Create Integration (`CuriosCompat`, `CuriosClientBridge`, `AllCreateCompat`, `BackpackMountedStorage`, `BackpackDisplaySources`, `BackpackArmInteractionPointType`):**
-  - **Zero-Crash Optional Curios Isolation:** Isolated all `top.theillusivec4.curios.*` API references strictly behind a zero-Curios-import `CuriosCompat` facade and lazy `CuriosClientBridge` (stripping direct Curios imports from `@EventBusSubscriber` `CuriosClientSetup`, `MagnetEquipment`, `MenuValidationHelper`, `BacktankSupport`, `BackpackEquipment`, `MagneticBackpackEquipment`, and `PortableToolboxHandler`), keeping `curios` as `type="optional"` in `neoforge.mods.toml` and `compileOnly` in `build.gradle`. Auto-enables the player `back` Curios slot (`size: 1`) via datapacks (`data/createessentials/curios/entities/player.json`, `data/createessentials/curios/slots/back.json`, `data/curios/tags/item/back.json`) when Curios is installed, and falls back seamlessly to Chestplate → Main Hand → Offhand → Inventory when absent.
-  - **Create Contraptions (`BackpackMountedStorage` / `BackpackMountedStorageType`):** Registered `createessentials:backpack` in `CreateRegistries.MOUNTED_ITEM_STORAGE_TYPE` and bound both `MechanicalBackpackBlock` and `MagneticBackpackBlock` via `MountedItemStorageType.REGISTRY`. Contraption Harvesters, Drills, Saws, Deployers, and Portable Storage Interfaces interact with the 27-slot storage with strict anti-nesting enforcement and zero-loss assembly/disassembly across all storage, 8 toolbox compartments + ghost filters, custom name, dye color, enchantments, Netherite state, and Magnetic Backpack charge/filters/enabled/blacklist state.
-  - **Create Display Links, Threshold Switches, Arms & Comparators:** Registered native `DisplaySource` entries (`backpack_fill_level`, `backpack_item_count`, `backpack_charge`) in `CreateRegistries.DISPLAY_SOURCE` bound via `DisplaySource.BY_BLOCK`, registered `BackpackArmInteractionPointType` in `CreateRegistries.ARM_INTERACTION_POINT_TYPE` for direct Mechanical Arm deposit/extract alongside Funnels/Chutes/Hoppers/Packagers/Threshold Switches via `Capabilities.ItemHandler.BLOCK`, and implemented vanilla `hasAnalogOutputSignal` / `getAnalogOutputSignal` (`0..15`) on both backpack blocks.
-  - **Create Wrench (`IWrenchable`) & Horizontal Facing:** Added `IWrenchable`, horizontal `FACING`, rotated `VoxelShape`s, `rotate`/`mirror`, and Wrench `useItemOn` passthrough on `MechanicalBackpackBlock`, `MagneticBackpackBlock`, and `RotationalMagnetBlock` so right-clicking rotates horizontally (never tilting the `+Y` Magnetic Backpack shaft) and shift-right-clicking cleanly picks up blocks into player inventory with 100% DataComponent preservation.
-  - Added 6 JUnit 5 tests in `CreateAndCuriosCompatTest` (36/36 tests passing).
-- **Dark Contraption Backpack GUI, Mounted Toolbox Access, Title Truncation & Create Toolbox Sounds (`BackpackMountedStorage`, `BackpackMenu`, `AbstractBackpackMenu`, `AbstractBackpackScreen`, `BackpackSounds`, `AllBlocks`):**
-  - **Custom Dark Contraption GUI & Mounted Toolbox Persistence:** Extended `BackpackMountedStorage` (and its `RecordCodecBuilder` codec + `PortableToolboxInventory` handler helpers) to carry both the 27-slot main storage and the 8-compartment portable toolbox (up to 256 items/slot + ghost filters + `SortMode` + `Restock`) across Contraption assembly, save/reload, live editing, and disassembly with zero item loss and strict anti-nesting. Overrode `handleInteraction` to open our custom dark beveled `BackpackMenu` / `BackpackScreen` with live contraption entity/distance `stillValid` checks instead of vanilla's gray `ChestMenu`.
-  - **Title Overflow / Clipping Fix (`BackpackHelper.truncateTitle`, `AbstractBackpackScreen`):** Computes exact available pixel width between `titleLabelX` (`8`) and the top-right utility buttons (`UTILITY_START_X - 4`, or `imageWidth - 16` when hidden) and cleanly truncates long titles such as `"Moving Netherite Mechanical Backpack"` with `"..."` (stripping trailing spaces) so text never overflows or overlaps buttons.
-  - **Exact Create Toolbox Audio (`BackpackSounds`, `AllBlocks`):** Matched Create 6.0.9's `AllBlocks.TOOLBOXES` block `SoundType.WOOD` on both `MECHANICAL_BACKPACK` (Mechanical & Netherite) and `MAGNETIC_BACKPACK`, and wired Create's exact layered `ToolboxBlockEntity#tickAudio()` open sound (`SoundEvents.IRON_DOOR_OPEN` at `0.25F`, pitch `1.2F..1.3F` + `SoundEvents.CHEST_OPEN` at `0.1F`, pitch `1.1F..1.2F`) across all backpack open paths (placed block, carried/worn item via right-click or `B` key, and Contraption-mounted).
-  - Expanded `CreateAndCuriosCompatTest` to cover mounted 27-slot + 8-compartment toolbox/ghost codec persistence, `SoundType.WOOD`, and title truncation invariants (37/37 tests passing).
-- **Minimalist Vintage Leather 3D Backpacks (Strict 1:1 Texel Density & Integer-Only Voxels) (`create_essentials_assets/`, `AllPartialModels`, `MagneticBackpackVisual`, `MagneticBackpackRenderer`, `ClientEvents`):**
-  - **De-Bloated Integer-Only Silhouette (`23` / `23` / `21` Cubes, Exact 1:1 `16x` Pixel Density):** Redesigned `mechanical_backpack`, `netherite_mechanical_backpack`, and `magnetic_backpack` into a sleek vintage leather backpack silhouette (`10×13×6` main body, `1`-voxel fold-over top flap, clean integer top carry handle, two flush `1×6×4` side pockets, and crisp `16x` pixel-art leather straps, stitching, and buckles) with **strict integer-only coordinates** within `[0, 16]`, **exact 1:1 UV-to-voxel dimensions** on every face, zero UV overlaps on `64×64` atlases, zero 3D volume overlaps, and aligned slimmer integer `VoxelShape` hitboxes (`2..14`, `0..16`, `2..12`) in `MechanicalBackpackBlock` and `MagneticBackpackBlock`.
-  - **100% Identical Compact Front Create Toolbox & Cohesive Vintage Leather Palette:** Shared the exact same 3-cube integer front Create Toolbox (`toolbox_body`, `toolbox_lid`, `toolbox_handle`) and smooth warm vintage saddle-leather base across all three tiers—styled with classic wood + brass on `mechanical_backpack`, dark Netherite trim + gold accents on `netherite_mechanical_backpack`, and dark Netherite + restrained crimson/cobalt polarity and copper charging-port accents on `magnetic_backpack`.
-  - **Unified Integer Rear Gear Assembly (`+Z`) & Animated Top (`+Y`) Kinetic Shaft:** Standardized an identical 10-cube meshing pair of 3D brass cogwheels recessed cleanly between the two rear shoulder straps across all three tiers, and preserved `magnetic_backpack`'s exact integer `4×2×4` Create shaft (`[6, 14, 6] → [10, 16, 10]`, split into `models/block/magnetic_backpack_shaft.json` with complete item assembly in `models/item/magnetic_backpack.json`) animated via Flywheel `MagneticBackpackVisual` and `KineticBlockEntityRenderer` fallback `MagneticBackpackRenderer`.
-- **Backpack UX, Leather Particles, Wool Audio, Subtle Charging Particles, Create Radial Clone, Crafting Recipe & Magnet Balance:**
-  - **Backpack Breaking Particles, Wool Audio, Strength & Placement/Pickup UX (`AllBlocks`, `BackpackSounds`, `MechanicalBackpackItem`, `MagneticBackpackItem`, `MechanicalBackpackBlock`, `MagneticBackpackBlock`):** Added an opaque `16×16` warm leather breaking particle texture (`textures/block/backpack_leather_particle.png`) wired to `"particle"` on all backpack models, switched placed backpack block audio to `SoundType.WOOL` (keeping Create's Toolbox open sound untouched), replaced `.instabreak()` with normal hand-breakable `.strength(0.8F)` that drops backpacks as ground `ItemEntity`s on break (preserving 100% of DataComponents/NBT), made normal Right-Click in hand always open the backpack GUI even when aiming at blocks, and wired Shift + Right-Click to place from hand and pick up placed backpacks directly into the selected hotbar slot (with inventory fallback).
-  - **Subtle Kinetic Charging Particles (`KineticChargeHelper`):** Throttled in-progress charging particles on placed magnets and Magnetic Backpacks to a single compact inward `END_ROD` spark every 8 ticks while keeping the 100% full-charge burst and chime unchanged.
-  - **Compact Create `ToolboxScreen`-Styled `Alt` Quick-Select (`PortableToolboxRadialScreen`, `ClientEvents`):** Renders Create 6.0.9's compact `180×142` `AllGuiTextures.TOOLBOX` panel (golden header bar, dark brown patterned interior, 8 full-size circular slots with crisp 1px warm gold `#F2C24C` border + translucent white `#55FFFFFF` hover fill drawn behind icons/counts/ghosts, central `18×18` `"Return held item to toolbox"` button centered dead-on the cursor, centered hover label below the panel, and light `AllGuiTextures.BUTTON` / `BUTTON_HOVER` right-side world-toolbox switcher) with hold/release `Alt`, mouse hover, left-click, scroll wheel, and `1–8` hotbar quick-select wired via `BackpackToolboxPayload`.
-  - **3×3 Crafting Table Recipe & Tier 1 Magnet Balance (`recipe/mechanical_backpack.json`, `MagnetTier`):** Converted the base `mechanical_backpack` recipe to standard `minecraft:crafting_shaped` (Leather, Cogwheel, Chests, Create Toolbox, Andesite Casings, Brass Ingot) and reduced Tier 1 `RotationalMagnet` pickup range from `5` to `2` blocks (`PrecisionMagnet` and `MagneticBackpack` remain `10` blocks).
-- **Dual UI Theme System (`VANILLA` / `DARK`) & In-Game Config (`ClientConfig`, `DarkGuiStyling`, `DarkTextButton`, `DarkIconButton`, `AbstractBackpackScreen`, `MagneticBackpackScreen`, `RotationalMagnetScreen`, `ClientEvents`, `CreateEssentials`):**
-  - **NeoForge Client Config & Live In-Game Config Screen:** Added `ClientConfig` (`config/createessentials-client.toml`) with a `UiTheme` enum (`VANILLA`, `DARK`) defaulting to **`VANILLA`**, registered NeoForge's native `IConfigScreenFactory` (`ConfigurationScreen::new`) client-side so **Mods → Create: Essentials → Config** switches themes live with no game restart (safely guarded for dedicated servers), and added localized UI labels/tooltips in `en_us.json`.
-  - **Dynamic Theme-Aware Custom GUIs:** Refactored `DarkGuiStyling` around immutable `PALETTE_VANILLA` (classic Minecraft `#C6C6C6` panel, `#FFFFFF`/`#555555` bevels, `#000000` border, `#8B8B8B` recessed slots, unshadowed `#404040` headers/labels, raised stone-grey buttons, and high-contrast charge bars/timers) and `PALETTE_DARK` (1:1 identical to the original dark beveled theme) resolved live on every render frame across Mechanical/Netherite/Magnetic Backpacks (including Contraption-mounted) and Rotational/Precision Magnets, while keeping backpack hover tooltip grids (`ClientBackpackTooltip`) dark-matched to `BackpackTooltipPalette` and Create's native `AllGuiTextures.TOOLBOX` `Alt` screen untouched.
-  - Added JUnit 5 coverage in `DualUiThemeTest` (41/41 tests passing).
-- **Blockbench Minecraft Style Guide Vintage Leather Rucksack Redesign (`create_essentials_assets/`, `src/main/resources/assets/createessentials/`, `MechanicalBackpackBlock`, `MagneticBackpackBlock`):**
-  - **Structured Vintage Rucksack Silhouette (Integer-Only, Strict 1:1 `16x` Texel Density):** Rebuilt `mechanical_backpack` (`21` cubes), `netherite_mechanical_backpack` (`21` cubes), and `magnetic_backpack` (`18` static + `1` rotating shaft = `19` cubes) as a tall, clean rectangular rucksack (`10×14×6` main body, `10×4×1` top fold-over flap, tall flush `1×9×4` side pockets with painted zippers & leather pull tabs, byte-identical `8×5×2` + `4×1×1` lower-front Create Toolbox, and byte-identical `10`-cube `rear_gear_assembly` with brushed-steel axle hubs) with zero fractional coordinates, zero UV overlaps, and zero 3D volume overlaps.
-  - **Modern Minecraft Pixel Art (Hue-Shifted Ramps, Zero Noise, Zero Pillow Shading):** Painted cohesive hue-shifted weathered leather, stitched reinforced base bands, sleek 1px vertical front straps + brass/gold buckles, subtle top zipper tracks, smooth non-checkerboard back straps, Netherite accents on Tier 2/3, and restrained crimson (`-X`) / cobalt (`+X`) polarity plates + burnished copper charging collar around `magnetic_backpack`'s spinning `4×2×4` Create shaft (`magnetic_backpack_shaft.json`).
-  - **Aligned Hitboxes:** Updated `SHAPE_NORTH/SOUTH/EAST/WEST` in `MechanicalBackpackBlock` and `MagneticBackpackBlock` to fit the sleeker `[2, 0, 3] → [14, 16, 12]` footprint while keeping `.noOcclusion()` and non-shadowing lighting intact.
-- **Tight Compound `VoxelShape` Hitboxes & Full 16-Color Muted Dyed-Leather Backpacks (`BackpackShapes`, `ExtraDataComponents`, `BackpackColorHelper`, `BackpackDyeRecipe`, `BlockItemComponentHelper`, `MechanicalBackpackBlock`, `MagneticBackpackBlock`, `ClientEvents`, `AllCreativeTabs`):**
-  - **Tight Compound `VoxelShape` Hitboxes (`BackpackShapes`, `MechanicalBackpackBlock`, `MagneticBackpackBlock`):** Replaced the single bounding-box hitbox with a compound `Shapes.or(...)` silhouette hugging the exact integer geometry (main body `[3,0,5]→[13,14,11]`, top flap `[3,10,4]→[13,14,5]`, side pockets `[2,1,6]→[3,10,10]` & `[13,1,6]→[14,10,10]`, front toolbox `[4,1,3]→[12,6,5]` + handle `[6,6,3]→[10,7,4]`, rear strap/gear layer `[3,1,11]→[13,13,12]`, plus narrow top carry handle `[6,14,8]→[10,16,9]` on Mechanical/Netherite or `4×2×4` kinetic shaft `[6,14,6]→[10,16,10]` on Magnetic) rotated cleanly across all 4 horizontal orientations while keeping `.noOcclusion()` and non-shadowing lighting intact.
-  - **All 16 Minecraft Dye Colors (Muted, Hue-Shifted Leather Palettes):** Generated `48` hand-tuned, desaturated, hue-shifted `64×64` dyed-leather textures (`white` through `black`, with `brown` matching the definitive vintage leather palette byte-for-byte) across Mechanical, Netherite, and Magnetic Backpacks—recoloring strictly leather surfaces while preserving brass/gold clasps, dark Netherite armor/toolbox trim, classic Create wood toolbox accents, rear brass/steel cogwheels, copper charging collar, crimson/cobalt polarity plates, and the spinning steel shaft.
-  - **End-to-End Dyeing, Rendering & Persistence:** Added `ExtraDataComponents.BACKPACK_COLOR` (`DyeColor`), shapeless `BackpackDyeRecipe` (`createessentials:backpack_dye` preserving 100% of storage, toolbox, filters, charge, sort mode, custom name, and enchantments), smithing & `MagneticBackpackRecipe` color inheritance, `EnumProperty<DyeColor> COLOR` on placed blocks (and Contraptions) with `128 + 96` blockstate variants, `ItemProperties` `createessentials:color` model overrides across inventory/hand/Curios `BackCurioRenderer`, tinted hover tooltips via `BackpackTooltipPalette`, localized color display names, Creative Tab color variants, and JUnit 5 tests in `BackpackColorAndHitboxTest` (44/44 tests passing).
-- **Continuous Rear Gear Animation, Vanilla Chest + Fixed Curios Back Rendering & Dynamic Backpack GUI Colors (`AllPartialModels`, `BackpackGearRenderer`, `MechanicalBackpackRenderer`, `MagneticBackpackRenderer`, `MagneticBackpackVisual`, `WornBackpackRenderer`, `BackpackArmorLayer`, `BackCurioRenderer`, `BackpackTooltipPalette`, `DarkGuiStyling`, `AbstractBackpackMenu`, `AbstractBackpackScreen`, `MagneticBackpackScreen`, `ClientEvents`):**
-  - **Continuous Meshing Rear Cogwheels (All 3 Placed Backpacks):** Split the two rear brass cogwheels (`rear_gear_assembly`) out of the static placed block models into centered partial models (`backpack_rear_gear_upper.json`, `backpack_rear_gear_lower.json`) while preserving complete assembled `item/<tier>_base.json` and 48 colored item models. Registered `BACKPACK_REAR_GEAR_UPPER` and `BACKPACK_REAR_GEAR_LOWER` in `AllPartialModels` and animated them continuously in opposite meshing directions (`45°` tooth phase offset) across placed Mechanical, Netherite Mechanical (`MechanicalBackpackRenderer`), and Magnetic Backpacks (both Flywheel `SimpleDynamicVisual` in `MagneticBackpackVisual` and BER fallback in `MagneticBackpackRenderer`) while keeping `MAGNETIC_BACKPACK_SHAFT` spinning independently on kinetic power.
-  - **Vanilla Chest Slot Rendering & Fixed Curios Back Slot Orientation (`WornBackpackRenderer`, `BackpackArmorLayer`, `BackCurioRenderer`, `ClientEvents`):** Unified worn-backpack rendering into `WornBackpackRenderer`, fixing the upside-down flip, backwards orientation, and double-shrunk `ItemDisplayContext.FIXED` scale using a right-handed `180°` X-rotation (`Axis.XP.rotationDegrees(180.0F)`), `ItemDisplayContext.NONE`, `0.85F` torso-matched scale, `HumanoidModel.body` crouching alignment, and automatic chestplate depth offset. Registered `BackpackArmorLayer` on `PlayerRenderer` (`default` & `slim` skins via `EntityRenderersEvent.AddLayers`) and `ArmorStandRenderer` with a Curios double-render guard so worn backpacks render consistently in both vanilla chestplate and Curios `back` slots.
-  - **Livelier Tooltip Palettes & Dynamic Dyed Backpack GUI Tinting (`BackpackTooltipPalette`, `DarkGuiStyling`, `AbstractBackpackMenu`, `AbstractBackpackScreen`, `MagneticBackpackScreen`, `BackpackMountedStorage`):** Tastefully boosted vibrancy across all 16 `DyeColor` tooltip palettes (and custom-dye RGB tinting) without becoming neon, synced `@Nullable DyeColor backpackColor` across placed blocks, carried/worn items, and Contraption-mounted backpacks, and applied subtle matching color tinting to opened backpack GUI panels, bevels, and titles across both `VANILLA` and `DARK` UI themes while keeping slots crisp and readable.
-  - **Dyed Leather Breaking Particles (`MechanicalBackpackBlock`, `MagneticBackpackBlock`, `BackpackColorHelper`, `textures/block/backpack/backpack_leather_particle_*.png`):** Generated 16 dedicated opaque `16×16` dyed-leather particle textures matching each backpack color's exact muted hue-shifted leather ramp, wired `"particle"` across all 48 colored block models and 48 colored item models, and overrode `spawnDestroyParticles` via `BackpackColorHelper.withResolvedBlockColor` so breaking, mining, landing, and sprinting particles match the backpack's current `DyeColor` while preserving `.noOcclusion()` and non-shadowing lighting.
-  - Expanded JUnit 5 coverage in `DualUiThemeTest` and `BackpackColorAndHitboxTest` (**47/47 tests passing**).
+---
+
+## Installation
+
+### Requirements
+* **Minecraft:** `1.21.1`
+* **NeoForge:** `21.1.219` or newer
+* **Create:** `6.0.9` or newer
+* **Curios API *(Optional)*:** `9.2.0+1.21.1` or newer
+
+Drop the `createessentials-1.0.0.jar` file into your instance's `mods/` folder alongside Create (and optionally Curios).
+
+---
+
+## Building from Source
+
+Requires **JDK 21**.
+
+```bash
+git clone https://github.com/frostbane-dev/Create-Essentials.git
+cd Create-Essentials
+./gradlew build
+```
+
+The compiled mod JAR will be output to `build/libs/createessentials-1.0.0.jar`.
+
+---
+
+## License
+
+**Create: Essentials** is licensed under the [MIT License](LICENSE) © 2026 StackUltra (`frostbane-dev`).
