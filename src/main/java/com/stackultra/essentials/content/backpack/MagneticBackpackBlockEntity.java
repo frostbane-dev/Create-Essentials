@@ -97,7 +97,7 @@ public class MagneticBackpackBlockEntity extends KineticBlockEntity
     }
 
     public int getMaxCharge() {
-        return MagnetTier.TIER_2.maxCharge(capacityEnchantLevel);
+        return MagnetTier.BACKPACK.maxCharge(capacityEnchantLevel);
     }
 
     public int getCapacityEnchantLevel() {

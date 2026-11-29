@@ -8,24 +8,31 @@ import java.util.WeakHashMap;
 import java.util.function.IntConsumer;
 
 /**
- * Stabilized Backtank recharge/drain controller for carried magnets and magnetic backpacks.
+ * Stabilized Backtank recharge controller for carried magnets and magnetic backpacks.
  * <p>
  * Guarantees:
  * <ul>
- *   <li>When an item is enabled and a Backtank with air is available, the Backtank directly sustains
- *       the 1-tick operational drain in the same tick (and tops up below-max items), keeping charge
- *       steady at {@code max} ({@code 05:00 / 05:00}) with zero {@code 04:59 <-> 05:00} flickering.</li>
- *   <li>Uses per-stack fractional air remainders (never leaking across players/items) and a
- *       {@link #HYSTERESIS_TICKS}-tick hysteresis window so the {@code CHARGING} flag never oscillates.</li>
+ *   <li>No per-tick operational drain: magnets only consume charges when pulling {@code ItemEntity} stacks.</li>
+ *   <li>Exact 1:10 conversion ratio: 1 Backtank air = 10 magnet charges (tracked with exact integer
+ *       charge debt so partial top-ups never lose or fabricate air).</li>
+ *   <li>Paced transfer rate: transfers up to {@value #MAX_AIR_PER_TRANSFER} air
+ *       ({@value #MAX_CHARGES_PER_TRANSFER} charges) every {@value #TRANSFER_INTERVAL_TICKS} ticks
+ *       so Backtanks never drain instantaneously.</li>
+ *   <li>Uses a {@link #HYSTERESIS_TICKS}-tick hysteresis window so the {@code CHARGING} flag never flickers
+ *       between 2-tick transfer pulses.</li>
  * </ul>
  */
 public final class BacktankChargeController {
 
-    public static final int BACKTANK_RECHARGE_PER_TICK = 15;
+    public static final int CHARGES_PER_AIR = 10;
+    public static final int MAX_AIR_PER_TRANSFER = 15;
+    public static final int MAX_CHARGES_PER_TRANSFER = MAX_AIR_PER_TRANSFER * CHARGES_PER_AIR;
+    public static final int TRANSFER_INTERVAL_TICKS = 2;
     public static final int HYSTERESIS_TICKS = 25;
 
     private static final class StackChargeState {
-        double airRemainder = 0D;
+        int chargeDebt = 0;
+        int ticksUntilTransfer = 0;
         int hysteresisTicks = 0;
     }
 
@@ -39,16 +46,14 @@ public final class BacktankChargeController {
     }
 
     /**
-     * Advances a single server tick of Backtank recharge, active sustain, or operational drain
-     * for the given item stack.
+     * Advances a single server tick of Backtank recharge for the given item stack.
      *
-     * @param stack           the carried magnet or magnetic backpack stack (used as identity key)
-     * @param currentCharge   current charge in ticks ({@code 0..maxCharge})
-     * @param maxCharge       maximum charge in ticks
-     * @param enabled         whether the magnet suction is currently turned ON
-     * @param availableAir    total available Backtank air across the player's air sources
-     * @param referenceMaxAir reference capacity of a single Backtank (for proportional air cost)
-     * @param airConsumer     callback invoked with the integer air units to consume (if {@code > 0})
+     * @param stack         the carried magnet or magnetic backpack stack (used as identity key)
+     * @param currentCharge current charge in entity-pull charges ({@code 0..maxCharge})
+     * @param maxCharge     maximum charge capacity
+     * @param enabled       whether the magnet suction is currently turned ON
+     * @param availableAir  total available Backtank air across the player's air sources
+     * @param airConsumer   callback invoked with the integer air units to consume (if {@code > 0})
      * @return stabilized next charge, charging state, whether suction may run this tick, and air consumed
      */
     public static StepResult step(ItemStack stack,
@@ -56,7 +61,6 @@ public final class BacktankChargeController {
                                   int maxCharge,
                                   boolean enabled,
                                   int availableAir,
-                                  int referenceMaxAir,
                                   IntConsumer airConsumer) {
         if (maxCharge <= 0)
             return new StepResult(0, false, false, 0);
@@ -66,25 +70,28 @@ public final class BacktankChargeController {
         boolean transferred = false;
         int consumed = 0;
 
-        boolean hasAir = availableAir > 0 && referenceMaxAir > 0;
-        boolean canOperate = enabled && (charge > 0 || hasAir);
+        if (state.ticksUntilTransfer > 0) {
+            state.ticksUntilTransfer--;
+        }
 
-        if (hasAir) {
-            if (charge < maxCharge) {
-                int before = charge;
-                charge = Math.min(maxCharge, charge + BACKTANK_RECHARGE_PER_TICK);
-                int chargeDelta = charge - before;
-                // Account for both the refill delta and active sustain (if enabled)
-                int airChargeUnits = enabled ? (chargeDelta + 1) : chargeDelta;
-                consumed = consumeProportionalAir(state, airChargeUnits, maxCharge, availableAir, referenceMaxAir, airConsumer);
+        if (availableAir > 0 && charge < maxCharge && state.ticksUntilTransfer == 0) {
+            int deficit = maxCharge - charge;
+            long maxAffordableCharges = Math.max(0L, availableAir * (long) CHARGES_PER_AIR - state.chargeDebt);
+            int chargeDelta = (int) Math.min(deficit, Math.min(MAX_CHARGES_PER_TRANSFER, maxAffordableCharges));
+
+            if (chargeDelta > 0) {
+                charge += chargeDelta;
+                state.chargeDebt += chargeDelta;
+                int airToConsume = Math.min(state.chargeDebt / CHARGES_PER_AIR, availableAir);
+                if (airToConsume > 0) {
+                    state.chargeDebt -= airToConsume * CHARGES_PER_AIR;
+                    consumed = airToConsume;
+                    if (airConsumer != null)
+                        airConsumer.accept(airToConsume);
+                }
                 transferred = true;
-            } else if (enabled) {
-                // Already at 100% charge and enabled: sustain directly from Backtank so charge holds steady at max
-                consumed = consumeProportionalAir(state, 1, maxCharge, availableAir, referenceMaxAir, airConsumer);
-                transferred = true;
+                state.ticksUntilTransfer = TRANSFER_INTERVAL_TICKS;
             }
-        } else if (enabled && charge > 0) {
-            charge = Math.max(0, charge - 1);
         }
 
         boolean charging;
@@ -98,25 +105,8 @@ public final class BacktankChargeController {
             charging = false;
         }
 
-        return new StepResult(Math.clamp(charge, 0, maxCharge), charging, canOperate && charge > 0, consumed);
-    }
-
-    private static int consumeProportionalAir(StackChargeState state,
-                                              int chargeUnits,
-                                              int maxCharge,
-                                              int availableAir,
-                                              int referenceMaxAir,
-                                              IntConsumer airConsumer) {
-        if (chargeUnits <= 0 || availableAir <= 0 || maxCharge <= 0 || referenceMaxAir <= 0)
-            return 0;
-        state.airRemainder += (chargeUnits / (double) maxCharge) * referenceMaxAir;
-        int consume = Math.min((int) state.airRemainder, availableAir);
-        if (consume > 0) {
-            state.airRemainder -= consume;
-            if (airConsumer != null)
-                airConsumer.accept(consume);
-        }
-        return consume;
+        int finalCharge = Math.clamp(charge, 0, maxCharge);
+        return new StepResult(finalCharge, charging, enabled && finalCharge > 0, consumed);
     }
 
     public static void clearState(ItemStack stack) {

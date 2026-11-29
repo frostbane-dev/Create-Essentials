@@ -99,7 +99,7 @@ class BackpackRecipePreservationTest {
 
         assertEquals(3, MagneticBackpackItem.getCapacityLevel(output),
                 "Capacity enchantment on Precision Magnet must transfer to crafted Magnetic Backpack");
-        assertEquals(MagnetTier.TIER_2.maxCharge(3),
+        assertEquals(MagnetTier.BACKPACK.maxCharge(3),
                 AllItems.MAGNETIC_BACKPACK.get().getMaxCharge(output),
                 "Max charge must reflect preserved Capacity III");
         assertTrue(output.isEnchanted(), "Crafted Magnetic Backpack must be enchanted");
@@ -133,7 +133,7 @@ class BackpackRecipePreservationTest {
                 "Merged Capacity must keep the highest level across inputs");
         assertEquals(3, output.getTagEnchantments().getLevel(unbreaking),
                 "Non-overlapping enchantments from the backpack must be preserved");
-        assertEquals(MagnetTier.TIER_2.maxCharge(3),
+        assertEquals(MagnetTier.BACKPACK.maxCharge(3),
                 AllItems.MAGNETIC_BACKPACK.get().getMaxCharge(output));
     }
 

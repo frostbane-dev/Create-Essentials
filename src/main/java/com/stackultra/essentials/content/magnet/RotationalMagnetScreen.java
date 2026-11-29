@@ -121,10 +121,9 @@ public class RotationalMagnetScreen extends AbstractSimiContainerScreen<Rotation
         DarkGuiStyling.drawCenteredText(graphics, font, filterHeader, leftPos + imageWidth / 2,
                 topPos + FILTER_LABEL_Y, p.title(), p.textShadow());
 
-        int seconds = Math.max(0, menu.getCharge()) / 20;
-        String remaining = String.format("%02dm %02ds", seconds / 60, seconds % 60);
-        Component timeText = Component.translatable("createessentials.gui.time_remaining", remaining);
-        DarkGuiStyling.drawCenteredText(graphics, font, timeText, leftPos + imageWidth / 2, topPos + TIMER_Y,
+        String remaining = MagnetTier.formatCharge(Math.max(0, menu.getCharge()));
+        Component itemsText = Component.translatable("createessentials.gui.items_left", remaining);
+        DarkGuiStyling.drawCenteredText(graphics, font, itemsText, leftPos + imageWidth / 2, topPos + TIMER_Y,
                 p.text(), p.textShadow());
 
         int playerStart = menu.slots.size() - 36;

@@ -4,6 +4,7 @@ import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.content.BacktankChargeController;
 import com.stackultra.essentials.content.BacktankSupport;
 import com.stackultra.essentials.content.ItemPullHelper;
+import com.stackultra.essentials.content.MagnetChargeHelper;
 import com.stackultra.essentials.content.MagnetFilterHelper;
 import com.stackultra.essentials.registry.AllDataComponents;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -30,7 +31,6 @@ public class MagnetTickHandler {
 
         List<ItemStack> backtanks = BacktankSupport.getBacktanks(player);
         int availableAir = BacktankSupport.totalAir(backtanks);
-        int referenceMaxAir = BacktankSupport.referenceMaxAir(backtanks);
 
         for (ItemStack magnet : magnets) {
             if (!(magnet.getItem() instanceof RotationalMagnetItem item))
@@ -46,9 +46,11 @@ public class MagnetTickHandler {
                     max,
                     enabled,
                     availableAir,
-                    referenceMaxAir,
                     consume -> BacktankSupport.consumeAir(player, backtanks, consume));
             availableAir = Math.max(0, availableAir - step.airConsumed());
+
+            int currentCharge = step.nextCharge();
+            int chargeBeforePull = currentCharge;
 
             if (step.activePower()) {
                 double radius = item.getTier().pullRadius();
@@ -66,14 +68,22 @@ public class MagnetTickHandler {
                         if (!MagnetFilterHelper.matchesFilter(player.level(), filters, itemEntity.getItem(), magnet))
                             continue;
 
+                        int afterPull = MagnetChargeHelper.consumeChargeForEntity(itemEntity, currentCharge);
+                        if (afterPull < 0)
+                            break;
+                        currentCharge = afterPull;
                         ItemPullHelper.pullToFeet(itemEntity, player);
                     }
                 }
             }
 
-            if (magnet.getOrDefault(AllDataComponents.CHARGE, 0) != step.nextCharge()
+            if (MagnetChargeHelper.evaluateLowChargeWarning(magnet, chargeBeforePull, currentCharge, max, enabled)) {
+                MagnetChargeHelper.notifyLowCharge(player, currentCharge, max);
+            }
+
+            if (magnet.getOrDefault(AllDataComponents.CHARGE, 0) != currentCharge
                     || magnet.getOrDefault(AllDataComponents.CHARGING, false) != step.charging()) {
-                magnet.set(AllDataComponents.CHARGE, step.nextCharge());
+                magnet.set(AllDataComponents.CHARGE, currentCharge);
                 magnet.set(AllDataComponents.CHARGING, step.charging());
                 MagnetEquipment.syncMagnet(player, magnet);
             }

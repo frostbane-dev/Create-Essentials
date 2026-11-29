@@ -54,7 +54,7 @@ public class AllItems {
                             .stacksTo(1)
                             .rarity(Rarity.UNCOMMON)
                             .fireResistant()
-                            .component(AllDataComponents.CHARGE, MagnetTier.TIER_2.maxCharge(0))));
+                            .component(AllDataComponents.CHARGE, MagnetTier.BACKPACK.maxCharge(0))));
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);

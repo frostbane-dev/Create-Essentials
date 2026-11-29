@@ -4,6 +4,7 @@ import com.simibubi.create.AllItems;
 import com.stackultra.essentials.client.DarkGuiStyling;
 import com.stackultra.essentials.client.DarkTextButton;
 import com.stackultra.essentials.content.ChargeDisplay;
+import com.stackultra.essentials.content.magnet.MagnetTier;
 import com.stackultra.essentials.network.BlacklistTogglePayload;
 import com.stackultra.essentials.network.RotationalMagnetTogglePayload;
 import net.minecraft.ChatFormatting;
@@ -171,13 +172,12 @@ public class MagneticBackpackScreen extends AbstractBackpackScreen<MagneticBackp
     protected void renderExtraForeground(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
         DarkGuiStyling.Palette p = screenPalette();
         int charge = Math.max(0, menu.getCharge());
-        int seconds = charge / 20;
-        String remaining = String.format("%02dm %02ds", seconds / 60, seconds % 60);
-        Component timeText = Component.translatable("createessentials.gui.time_remaining", remaining);
+        String remaining = MagnetTier.formatCharge(charge);
+        Component itemsText = Component.translatable("createessentials.gui.items_left", remaining);
         int textColor = menu.isCharging()
                 ? p.chargingText()
                 : (charge <= 0 ? p.emptyChargeText() : p.text());
-        DarkGuiStyling.drawCenteredText(graphics, font, timeText, leftPos + imageWidth / 2,
+        DarkGuiStyling.drawCenteredText(graphics, font, itemsText, leftPos + imageWidth / 2,
                 topPos + CHARGE_TEXT_Y, textColor, p.textShadow());
     }
 

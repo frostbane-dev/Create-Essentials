@@ -43,7 +43,7 @@ public final class MagneticEquipmentHelper {
     }
 
     public static int getCharge(ItemStack stack, int maxCharge) {
-        return Math.min(stack.getOrDefault(AllDataComponents.CHARGE, 0), maxCharge);
+        return Math.clamp(stack.getOrDefault(AllDataComponents.CHARGE, 0), 0, Math.max(0, maxCharge));
     }
 
     public static int getBarWidth(int charge, int maxCharge) {

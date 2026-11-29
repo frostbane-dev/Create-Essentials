@@ -4,6 +4,7 @@ import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.content.BacktankChargeController;
 import com.stackultra.essentials.content.BacktankSupport;
 import com.stackultra.essentials.content.ItemPullHelper;
+import com.stackultra.essentials.content.MagnetChargeHelper;
 import com.stackultra.essentials.content.MagnetFilterHelper;
 import com.stackultra.essentials.content.magnet.MagnetTier;
 import com.stackultra.essentials.registry.AllDataComponents;
@@ -34,7 +35,6 @@ public class MagneticBackpackTickHandler {
 
         List<ItemStack> backtanks = BacktankSupport.getBacktanks(player);
         int availableAir = BacktankSupport.totalAir(backtanks);
-        int referenceMaxAir = BacktankSupport.referenceMaxAir(backtanks);
 
         for (ItemStack backpack : backpacks) {
             if (backpack.isEmpty() || !(backpack.getItem() instanceof MagneticBackpackItem item))
@@ -51,12 +51,14 @@ public class MagneticBackpackTickHandler {
                     max,
                     enabled,
                     availableAir,
-                    referenceMaxAir,
                     consume -> BacktankSupport.consumeAir(player, backtanks, consume));
             availableAir = Math.max(0, availableAir - step.airConsumed());
 
+            int currentCharge = step.nextCharge();
+            int chargeBeforePull = currentCharge;
+
             if (step.activePower()) {
-                double radius = MagnetTier.TIER_2.pullRadius();
+                double radius = MagnetTier.BACKPACK.pullRadius();
                 List<ItemEntity> items = player.level().getEntitiesOfClass(ItemEntity.class,
                         player.getBoundingBox().inflate(radius), ItemPullHelper::canPullOrPickup);
 
@@ -81,6 +83,11 @@ public class MagneticBackpackTickHandler {
                             continue;
                         if (!MagnetFilterHelper.matchesFilter(player.level(), filters, itemEntity.getItem(), backpack))
                             continue;
+
+                        int afterPull = MagnetChargeHelper.consumeChargeForEntity(itemEntity, currentCharge);
+                        if (afterPull < 0)
+                            break;
+                        currentCharge = afterPull;
 
                         ItemStack remaining = itemEntity.getItem().copy();
 
@@ -129,13 +136,17 @@ public class MagneticBackpackTickHandler {
                 }
             }
 
-            if (backpack.getOrDefault(AllDataComponents.CHARGE, 0) != step.nextCharge()
+            if (MagnetChargeHelper.evaluateLowChargeWarning(backpack, chargeBeforePull, currentCharge, max, enabled)) {
+                MagnetChargeHelper.notifyLowCharge(player, currentCharge, max);
+            }
+
+            if (backpack.getOrDefault(AllDataComponents.CHARGE, 0) != currentCharge
                     || backpack.getOrDefault(AllDataComponents.CHARGING, false) != step.charging()) {
                 changed = true;
             }
 
             if (changed) {
-                backpack.set(AllDataComponents.CHARGE, step.nextCharge());
+                backpack.set(AllDataComponents.CHARGE, currentCharge);
                 backpack.set(AllDataComponents.CHARGING, step.charging());
                 MagneticBackpackEquipment.syncMagneticBackpack(player, backpack);
             }

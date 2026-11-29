@@ -143,7 +143,7 @@ public class MagneticBackpackItem extends BlockItem implements Equipable {
     }
 
     public int getMaxCharge(ItemStack stack) {
-        return MagnetTier.TIER_2.maxCharge(getCapacityLevel(stack));
+        return MagnetTier.BACKPACK.maxCharge(getCapacityLevel(stack));
     }
 
     public int getCharge(ItemStack stack) {

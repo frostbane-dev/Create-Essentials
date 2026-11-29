@@ -43,9 +43,9 @@ public final class ChargeDisplay {
     }
 
     public static Component charge(int charge, int max) {
-        Component remaining = Component.literal(MagnetTier.formatRemaining(charge))
+        Component remaining = Component.literal(MagnetTier.formatCharge(charge))
                 .withStyle(ChatFormatting.WHITE);
-        Component capacity = Component.literal(MagnetTier.formatRemaining(max))
+        Component capacity = Component.literal(MagnetTier.formatCharge(max))
                 .withStyle(ChatFormatting.GOLD);
         Component percentage = Component.literal(percent(charge, max) + "%")
                 .withStyle(ChatFormatting.AQUA);
