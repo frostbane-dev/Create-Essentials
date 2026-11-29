@@ -72,7 +72,7 @@ public class MagneticBackpackBlockEntity extends KineticBlockEntity
         };
     }
 
-    private void markChanged() {
+    protected void markChanged() {
         if (suppressSync)
             return;
         setChanged();

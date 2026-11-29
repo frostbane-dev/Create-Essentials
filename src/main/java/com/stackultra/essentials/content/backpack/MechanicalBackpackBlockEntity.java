@@ -83,7 +83,7 @@ public class MechanicalBackpackBlockEntity extends BlockEntity implements MenuPr
         markChanged();
     }
 
-    private void markChanged() {
+    protected void markChanged() {
         setChanged();
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);

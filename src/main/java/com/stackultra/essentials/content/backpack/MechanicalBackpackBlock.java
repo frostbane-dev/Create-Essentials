@@ -141,6 +141,8 @@ public class MechanicalBackpackBlock extends Block implements EntityBlock, IWren
         if (com.simibubi.create.AllItems.WRENCH.isIn(stack))
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (player.isShiftKeyDown()) {
+            if (!stack.isEmpty())
+                return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
             return pickupPlacedBackpack(state, level, pos, player).consumesAction()
                     ? ItemInteractionResult.sidedSuccess(level.isClientSide)
                     : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

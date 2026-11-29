@@ -150,6 +150,8 @@ public class MagneticBackpackBlock extends KineticBlock implements IBE<MagneticB
         if (com.simibubi.create.AllItems.WRENCH.isIn(stack))
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         if (player.isShiftKeyDown()) {
+            if (!stack.isEmpty())
+                return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
             return pickupPlacedBackpack(level, pos, player).consumesAction()
                     ? ItemInteractionResult.sidedSuccess(level.isClientSide)
                     : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

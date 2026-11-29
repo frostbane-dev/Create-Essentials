@@ -52,6 +52,7 @@
   "createessentials.message.toggled_on": "%s turned On",
   "createessentials.message.toggled_off": "%s turned Off",
   "createessentials.message.low_charge": "Magnet charge low (%s)",
+  "createessentials.message.backpack_placed_on_death": "Your backpack was placed at %s, %s, %s",
   "block.createessentials.rotational_magnet.tooltip.summary": "Pulls nearby items to your feet while _charged_.",
   "block.createessentials.rotational_magnet.tooltip.condition1": "Charging",
   "block.createessentials.rotational_magnet.tooltip.behaviour1": "Rotational when placed; drains _Backtank_ air while carried.",

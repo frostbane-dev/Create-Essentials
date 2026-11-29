@@ -24,13 +24,17 @@ public final class BackpackHelper {
             return false;
         if (isBackpack(stack))
             return true;
+        if (!stack.getItem().canFitInsideContainerItems())
+            return true;
         if (Block.byItem(stack.getItem()) instanceof ShulkerBoxBlock)
             return true;
         if (AllTags.AllItemTags.TOOLBOXES.matches(stack))
             return true;
         if (stack.getItem() instanceof BundleItem)
             return true;
-        if (stack.has(DataComponents.CONTAINER) || stack.has(DataComponents.BUNDLE_CONTENTS))
+        if (stack.has(DataComponents.CONTAINER)
+                || stack.has(DataComponents.BUNDLE_CONTENTS)
+                || stack.has(com.stackultra.essentials.registry.AllDataComponents.BACKPACK_INVENTORY))
             return true;
         return stack.getCapability(Capabilities.ItemHandler.ITEM) != null;
     }
