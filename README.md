@@ -101,7 +101,7 @@ Client settings are stored in `config/createessentials-client.toml` and can also
 * **Create:** `6.0.9` or newer
 * **Curios API *(Optional)*:** `9.2.0+1.21.1` or newer
 
-Drop the `createessentials-1.0.0.jar` file into your instance's `mods/` folder alongside Create (and optionally Curios).
+Drop the `createessentials-1.0.1.jar` file into your instance's `mods/` folder alongside Create (and optionally Curios).
 
 ---
 
@@ -115,7 +115,7 @@ cd Create-Essentials
 ./gradlew build
 ```
 
-The compiled mod JAR will be output to `build/libs/createessentials-1.0.0.jar`.
+The compiled mod JAR will be output to `build/libs/createessentials-1.0.1.jar`.
 
 ---
 
