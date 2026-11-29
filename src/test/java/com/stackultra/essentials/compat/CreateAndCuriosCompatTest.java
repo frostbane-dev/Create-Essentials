@@ -296,9 +296,43 @@ class CreateAndCuriosCompatTest {
         assertTrue(AllBlocks.MAGNETIC_BACKPACK.get().defaultDestroyTime() > 0.0F,
                 "Magnetic Backpack must not be insta-mineable");
 
-        // Tier 1 RotationalMagnet nerfed to 2 blocks; Tier 2 PrecisionMagnet / MagneticBackpack unchanged at 10 blocks
-        assertEquals(2.0D, com.stackultra.essentials.content.magnet.MagnetTier.TIER_1.pullRadius());
+        // Tier 1 RotationalMagnet restored to 5 blocks; Tier 2 PrecisionMagnet / MagneticBackpack unchanged at 10 blocks
+        assertEquals(5.0D, com.stackultra.essentials.content.magnet.MagnetTier.TIER_1.pullRadius());
         assertEquals(10.0D, com.stackultra.essentials.content.magnet.MagnetTier.TIER_2.pullRadius());
+
+        // PrecisionMagnet is fire & lava proof; Tier 1 RotationalMagnet remains non-fireproof
+        assertTrue(new ItemStack(AllItems.PRECISION_MAGNET.get()).has(DataComponents.FIRE_RESISTANT),
+                "PrecisionMagnet must be fire-resistant");
+        assertFalse(new ItemStack(AllItems.ROTATIONAL_MAGNET.get()).has(DataComponents.FIRE_RESISTANT),
+                "RotationalMagnet (Tier 1) must remain non-fire-resistant");
+
+        // Verify rotational_magnet.json is a valid 3x3 minecraft:crafting_shaped recipe
+        try (var stream = CreateAndCuriosCompatTest.class.getResourceAsStream(
+                "/data/createessentials/recipe/rotational_magnet.json")) {
+            assertNotNull(stream, "rotational_magnet.json must exist on classpath");
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(),
+                    "rotational_magnet.json must use minecraft:crafting_shaped");
+            assertEquals(3, json.getAsJsonArray("pattern").size(),
+                    "rotational_magnet.json must be a 3x3 shaped recipe");
+        } catch (java.io.IOException e) {
+            fail("Failed to read rotational_magnet.json: " + e.getMessage());
+        }
+
+        // Verify magnetic_backpack_from_netherite.json uses custom serializer with 3x3 late-game pattern
+        try (var stream = CreateAndCuriosCompatTest.class.getResourceAsStream(
+                "/data/createessentials/recipe/magnetic_backpack_from_netherite.json")) {
+            assertNotNull(stream, "magnetic_backpack_from_netherite.json must exist on classpath");
+            com.google.gson.JsonObject json = com.google.gson.JsonParser.parseReader(
+                    new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            assertEquals("createessentials:magnetic_backpack", json.get("type").getAsString(),
+                    "magnetic_backpack_from_netherite.json must preserve custom createessentials:magnetic_backpack serializer");
+            assertEquals(3, json.getAsJsonArray("pattern").size(),
+                    "magnetic_backpack_from_netherite.json must be a 3x3 late-game shaped recipe");
+        } catch (java.io.IOException e) {
+            fail("Failed to read magnetic_backpack_from_netherite.json: " + e.getMessage());
+        }
 
         // Monospace 6px/char font simulation matching standard Minecraft glyph widths (maxTitleWidth = 106px)
         java.util.function.ToIntFunction<String> widthFn = s -> s.length() * 6;

@@ -1,16 +1,30 @@
 {
   "type": "createessentials:magnetic_backpack",
-  "category": "misc",
+  "category": "equipment",
   "key": {
+    "B": {
+      "item": "create:brass_casing"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
     "F": {
       "item": "createessentials:precision_magnet"
     },
     "N": {
       "item": "createessentials:netherite_backpack"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    },
+    "S": {
+      "item": "create:sturdy_sheet"
     }
   },
   "pattern": [
-    "NF"
+    "PFP",
+    "ENE",
+    "BSB"
   ],
   "result": {
     "count": 1,

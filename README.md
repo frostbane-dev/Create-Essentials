@@ -36,8 +36,8 @@ All backpacks provide **27 storage slots (9×3)**, can be worn in the **Chestpla
 * **Dual UI Themes:** Switch between **VANILLA** (classic Minecraft gray container style, default) and **DARK** (custom dark beveled style) in the client config.
 
 ### Rotational & Precision Magnets
-* **Rotational Magnet (`createessentials:rotational_magnet` — Tier 1):** Compact item magnet with a **2-block pull radius** and toggleable suction (`G`), no GUI required.
-* **Precision Magnet (`createessentials:precision_magnet` — Tier 2):** Upgraded magnet with a **10-block pull radius**, **3 Create filter slots**, **Whitelist / Blacklist** toggle, and live remaining-time readout (`R` to open).
+* **Rotational Magnet (`createessentials:rotational_magnet` — Tier 1):** Compact early-to-mid-game item magnet with a **5-block pull radius** and toggleable suction (`G`), no GUI required.
+* **Precision Magnet (`createessentials:precision_magnet` — Tier 2):** Fire- and lava-resistant upgraded magnet with a **10-block pull radius**, **3 Create filter slots**, **Whitelist / Blacklist** toggle, and live remaining-time readout (`R` to open).
 * **Kinetic & Backtank Power:** Both magnets hold **5 minutes** of base charge (up to **10 minutes** with Create's `Capacity III` enchantment). Place them in-world and attach Create rotational power to recharge, or carry a Create Backtank to top them up on the move.
 
 ### Create Contraptions & Automation
@@ -73,9 +73,9 @@ All keybinds can be customized under **Options → Controls → Key Binds → Cr
 | :--- | :--- | :--- |
 | **Mechanical Backpack** | Crafting Table | 2× Leather, 1× Cogwheel, 2× Chest, 1× Any Create Toolbox, 2× Andesite Casing, 1× Brass Ingot |
 | **Netherite Mechanical Backpack** | Smithing Table | Netherite Upgrade Template + Mechanical Backpack + Netherite Ingot |
-| **Rotational Magnet** | Create Mechanical Crafting (3×3) | 4× Iron Ingot, 1× Cogwheel, 2× Brass Ingot, 1× Precision Mechanism, 1× Electron Tube |
+| **Rotational Magnet** | Crafting Table (3×3) | 4× Iron Ingot, 1× Cogwheel, 2× Andesite Alloy, 1× Shaft, 1× Redstone |
 | **Precision Magnet** | Create Mechanical Crafting (3×3) | 2× Precision Mechanism, 1× Nether Star, 2× Electron Tube, 1× Rotational Magnet, 2× Brass Ingot, 1× Netherite Ingot |
-| **Magnetic Backpack** | Crafting Table | Netherite Mechanical Backpack + Precision Magnet *(preserves contents, toolbox, dye, name, and enchantments)* |
+| **Magnetic Backpack** | Crafting Table (3×3) | 1× Netherite Mechanical Backpack, 1× Precision Magnet, 2× Precision Mechanism, 2× Electron Tube, 2× Brass Casing, 1× Sturdy Sheet *(preserves contents, toolbox, dye, name, filters, and enchantments)* |
 | **Dyed Backpacks** | Crafting Table | Any Backpack + Any of the 16 Minecraft Dyes |
 
 ### Enchantments
@@ -116,6 +116,16 @@ cd Create-Essentials
 ```
 
 The compiled mod JAR will be output to `build/libs/createessentials-1.0.0.jar`.
+
+---
+
+## Recent Updates & Changelog
+
+### Magnet Balance & Recipe Progression Update
+* **Fire- & Lava-Proof Precision Magnet:** Added `.fireResistant()` to `PrecisionMagnet` so it survives lava and fire like Netherite gear (Tier 1 `RotationalMagnet` remains non-fireproof).
+* **Restored Tier 1 Magnet Radius:** Restored `RotationalMagnet` pull radius from `2` blocks back to `5` blocks (`PrecisionMagnet` and `MagneticBackpack` remain at `10` blocks).
+* **Early-to-Mid-Game Rotational Magnet Recipe:** Converted `rotational_magnet.json` to a standard 3×3 Crafting Table recipe (`minecraft:crafting_shaped`) using Iron Ingots, Andesite Alloy, Cogwheel, Shaft, and Redstone.
+* **Late-Game Magnetic Backpack Recipe:** Upgraded `magnetic_backpack_from_netherite.json` to a full 3×3 shaped recipe requiring a Netherite Mechanical Backpack, Precision Magnet, 2× Precision Mechanisms, 2× Electron Tubes, 2× Brass Casings, and 1× Sturdy Sheet while preserving all stored items, toolbox contents, dye color, custom name, filters, and enchantments.
 
 ---
 

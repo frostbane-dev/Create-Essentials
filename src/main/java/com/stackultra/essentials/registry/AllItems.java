@@ -31,6 +31,7 @@ public class AllItems {
                     new Item.Properties()
                             .stacksTo(1)
                             .rarity(Rarity.UNCOMMON)
+                            .fireResistant()
                             .component(AllDataComponents.CHARGE, MagnetTier.TIER_2.maxCharge(0))));
 
     public static final DeferredItem<MechanicalBackpackItem> MECHANICAL_BACKPACK =

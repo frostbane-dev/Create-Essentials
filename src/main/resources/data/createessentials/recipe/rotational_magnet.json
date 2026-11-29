@@ -1,27 +1,27 @@
 {
-  "type": "create:mechanical_crafting",
-  "accept_mirrored": true,
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
   "key": {
-    "B": {
-      "item": "create:brass_ingot"
+    "A": {
+      "item": "create:andesite_alloy"
     },
     "C": {
       "item": "create:cogwheel"
     },
-    "E": {
-      "item": "create:electron_tube"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "P": {
-      "item": "create:precision_mechanism"
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "S": {
+      "item": "create:shaft"
     }
   },
   "pattern": [
     "ICI",
-    "BPB",
-    "IEI"
+    "ASA",
+    "IRI"
   ],
   "result": {
     "count": 1,
