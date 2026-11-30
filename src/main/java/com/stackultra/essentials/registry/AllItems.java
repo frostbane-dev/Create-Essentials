@@ -7,6 +7,7 @@ import com.stackultra.essentials.content.backpack.NetheriteBackpackItem;
 import com.stackultra.essentials.content.magnet.MagnetTier;
 import com.stackultra.essentials.content.scaffolding.ScaffoldingReelContents;
 import com.stackultra.essentials.content.scaffolding.ScaffoldingReelItem;
+import com.stackultra.essentials.content.tape.BrassTapeMeasureItem;
 import com.stackultra.essentials.content.magnet.RotationalMagnetItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -63,6 +64,10 @@ public class AllItems {
                     new Item.Properties()
                             .stacksTo(1)
                             .component(AllDataComponents.SCAFFOLDING_REEL, ScaffoldingReelContents.EMPTY)));
+
+    public static final DeferredItem<BrassTapeMeasureItem> BRASS_TAPE_MEASURE =
+            ITEMS.register("brass_tape_measure", () -> new BrassTapeMeasureItem(
+                    new Item.Properties().stacksTo(1)));
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);

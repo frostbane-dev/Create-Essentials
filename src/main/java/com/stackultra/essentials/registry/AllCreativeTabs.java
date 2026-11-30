@@ -27,6 +27,7 @@ public class AllCreativeTabs {
                         output.accept(AllItems.NETHERITE_BACKPACK.get());
                         output.accept(AllItems.MAGNETIC_BACKPACK.get());
                         output.accept(AllItems.SCAFFOLDING_REEL.get());
+                        output.accept(AllItems.BRASS_TAPE_MEASURE.get());
 
                         output.accept(emptyVariant(AllItems.ROTATIONAL_MAGNET.get()));
                         output.accept(emptyVariant(AllItems.PRECISION_MAGNET.get()));

@@ -3,6 +3,7 @@ package com.stackultra.essentials.registry;
 import com.mojang.serialization.Codec;
 import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.content.scaffolding.ScaffoldingReelContents;
+import com.stackultra.essentials.content.tape.TapeMeasureData;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -45,6 +46,10 @@ public class AllDataComponents {
     public static final DataComponentType<ScaffoldingReelContents> SCAFFOLDING_REEL = register("scaffolding_reel",
             builder -> builder.persistent(ScaffoldingReelContents.CODEC)
                     .networkSynchronized(ScaffoldingReelContents.STREAM_CODEC));
+
+    public static final DataComponentType<TapeMeasureData> TAPE_MEASURE = register("tape_measure",
+            builder -> builder.persistent(TapeMeasureData.CODEC)
+                    .networkSynchronized(TapeMeasureData.STREAM_CODEC));
 
     private static <T> DataComponentType<T> register(String name, UnaryOperator<DataComponentType.Builder<T>> builder) {
         DataComponentType<T> type = builder.apply(DataComponentType.builder()).build();

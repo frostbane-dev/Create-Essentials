@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "P": {
+      "item": "create:brass_sheet"
+    },
+    "S": {
+      "item": "minecraft:string"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    }
+  },
+  "pattern": [
+    " P ",
+    "PSP",
+    " A "
+  ],
+  "result": {
+    "count": 1,
+    "id": "createessentials:brass_tape_measure"
+  }
+}
