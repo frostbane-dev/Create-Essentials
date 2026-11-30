@@ -54,7 +54,7 @@ public class CreateEssentials {
         BacktankSupport.init();
         registerStressImpacts();
         modBus.addListener(RegisterEvent.class, event -> {
-            if (event.getRegistryKey().equals(Registries.ITEM))
+            if (FMLEnvironment.dist == Dist.CLIENT && event.getRegistryKey().equals(Registries.ITEM))
                 registerTooltipModifiers();
         });
     }
@@ -62,6 +62,8 @@ public class CreateEssentials {
     private static void registerTooltipModifiers() {
         registerTooltipModifier(AllItems.ROTATIONAL_MAGNET.get());
         registerTooltipModifier(AllItems.PRECISION_MAGNET.get());
+        registerTooltipModifier(AllItems.SCAFFOLDING_REEL.get());
+        registerTooltipModifier(AllItems.BRASS_TAPE_MEASURE.get());
     }
 
     private static void registerTooltipModifier(Item item) {

@@ -226,8 +226,5 @@ public class ScaffoldingReelItem extends Item {
             tooltip.add(Component.translatable("createessentials.scaffolding_reel.tooltip.stored",
                     item.get().getDescription(), c.count(), ScaffoldingReelContents.MAX_CAPACITY).withStyle(ChatFormatting.GOLD));
         }
-        tooltip.add(Component.translatable("createessentials.scaffolding_reel.tooltip.place").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("createessentials.scaffolding_reel.tooltip.collect").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("createessentials.scaffolding_reel.tooltip.inventory").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

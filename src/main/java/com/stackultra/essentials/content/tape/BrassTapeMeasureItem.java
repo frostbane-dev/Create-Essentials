@@ -131,7 +131,5 @@ public class BrassTapeMeasureItem extends Item {
         } else {
             tooltip.add(Component.translatable("createessentials.brass_tape_measure.tooltip.none").withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("createessentials.brass_tape_measure.tooltip.mark").withStyle(ChatFormatting.DARK_GRAY));
-        tooltip.add(Component.translatable("createessentials.brass_tape_measure.tooltip.clear").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
