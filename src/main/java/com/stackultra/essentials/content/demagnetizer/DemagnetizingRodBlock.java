@@ -7,7 +7,6 @@ import com.stackultra.essentials.registry.AllItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -32,11 +31,12 @@ import java.util.List;
 public class DemagnetizingRodBlock extends KineticBlock implements IBE<DemagnetizingRodBlockEntity> {
 
     private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(2, 0, 2, 14, 4, 14),
-            Block.box(4, 4, 4, 12, 5, 12),
-            Block.box(5, 5, 5, 11, 10, 11),
-            Block.box(4, 10, 4, 12, 11, 12),
-            Block.box(2, 11, 2, 14, 14, 14),
+            Block.box(6, 0, 6, 10, 2, 10),
+            Block.box(2, 2, 2, 14, 6, 14),
+            Block.box(4, 6, 4, 12, 7, 12),
+            Block.box(5, 7, 5, 11, 11, 11),
+            Block.box(4, 11, 4, 12, 12, 12),
+            Block.box(2, 12, 2, 14, 14, 14),
             Block.box(4, 14, 4, 12, 15, 12),
             Block.box(7, 15, 7, 9, 16, 9));
 
@@ -72,16 +72,6 @@ public class DemagnetizingRodBlock extends KineticBlock implements IBE<Demagneti
     @Override
     protected int getLightBlock(BlockState state, BlockGetter level, BlockPos pos) {
         return 0;
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
-        if (player.isShiftKeyDown())
-            return InteractionResult.PASS;
-        if (level.isClientSide)
-            return InteractionResult.SUCCESS;
-        withBlockEntityDo(level, pos, be -> be.toggleAlwaysShowArea(player));
-        return InteractionResult.SUCCESS;
     }
 
     @Override

@@ -11,17 +11,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
-import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Lightweight, dimension-keyed tracker for active {@link DemagnetizingRodBlockEntity} fields.
+ * Lightweight, dimension-keyed server-side tracker for active {@link DemagnetizingRodBlockEntity} fields.
  * <p>
- * Server-side magnet handlers query {@link #isProtected(ItemEntity)} in O(active rods in dimension)
- * with zero world block scanning and zero per-tick allocations. A separate client-side pinned set
- * tracks rods with {@code alwaysShowArea == true} without referencing any client-only classes.
+ * Magnet handlers query {@link #isProtected(ItemEntity)} in O(active rods in dimension)
+ * with zero world block scanning and zero per-tick allocations.
  */
 @EventBusSubscriber(modid = CreateEssentials.MOD_ID)
 public final class DemagnetizingFieldTracker {
@@ -32,7 +29,6 @@ public final class DemagnetizingFieldTracker {
     public static final float MIN_ACTIVATION_RPM = 16.0F;
 
     private static final Map<ResourceKey<Level>, Map<BlockPos, AABB>> ACTIVE_FIELDS = new ConcurrentHashMap<>();
-    private static final Map<ResourceKey<Level>, Set<BlockPos>> CLIENT_PINNED_RODS = new ConcurrentHashMap<>();
 
     private DemagnetizingFieldTracker() {
     }
@@ -122,53 +118,10 @@ public final class DemagnetizingFieldTracker {
         ACTIVE_FIELDS.clear();
     }
 
-    // -------------------------------------------------------------------------
-    // Client-side pinned hologram registry (uses only common Minecraft types)
-    // -------------------------------------------------------------------------
-
-    public static void updateClientPinned(ResourceKey<Level> dimension, BlockPos pos, boolean pinned) {
-        if (dimension == null || pos == null)
-            return;
-        if (!pinned) {
-            removeClientPinned(dimension, pos);
-            return;
-        }
-        CLIENT_PINNED_RODS
-                .computeIfAbsent(dimension, key -> ConcurrentHashMap.newKeySet())
-                .add(pos.immutable());
-    }
-
-    public static void removeClientPinned(ResourceKey<Level> dimension, BlockPos pos) {
-        if (dimension == null || pos == null)
-            return;
-        Set<BlockPos> set = CLIENT_PINNED_RODS.get(dimension);
-        if (set == null)
-            return;
-        set.remove(pos);
-        if (set.isEmpty()) {
-            CLIENT_PINNED_RODS.remove(dimension, set);
-        }
-    }
-
-    public static Set<BlockPos> getClientPinned(ResourceKey<Level> dimension) {
-        if (dimension == null)
-            return Collections.emptySet();
-        Set<BlockPos> set = CLIENT_PINNED_RODS.get(dimension);
-        return set == null ? Collections.emptySet() : set;
-    }
-
-    public static void clearClientPinned() {
-        CLIENT_PINNED_RODS.clear();
-    }
-
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof Level level) {
-            if (level.isClientSide()) {
-                CLIENT_PINNED_RODS.remove(level.dimension());
-            } else {
-                clearDimension(level.dimension());
-            }
+        if (event.getLevel() instanceof Level level && !level.isClientSide()) {
+            clearDimension(level.dimension());
         }
     }
 

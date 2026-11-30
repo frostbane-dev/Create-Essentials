@@ -107,14 +107,12 @@
   "block.createessentials.demagnetizing_rod.tooltip.behaviour1": "Accepts rotational power from the _bottom face_ and activates at _16+ RPM_.",
   "block.createessentials.demagnetizing_rod.tooltip.condition2": "Area Radius",
   "block.createessentials.demagnetizing_rod.tooltip.behaviour2": "Use the _side scroll panel_ to set the protected cube radius from _2 to 16 blocks_.",
-  "block.createessentials.demagnetizing_rod.tooltip.condition3": "When Right-Clicked",
-  "block.createessentials.demagnetizing_rod.tooltip.behaviour3": "Toggles the _3D area hologram_ between always visible and look-only.",
+  "block.createessentials.demagnetizing_rod.tooltip.condition3": "Engineer's Goggles",
+  "block.createessentials.demagnetizing_rod.tooltip.behaviour3": "Look at the rod while wearing _Engineer's Goggles_ to preview the _3D protected area hologram_.",
   "createessentials.demagnetizing_rod.radius": "Demagnetizing Radius",
   "createessentials.demagnetizing_rod.status_active": "Active",
   "createessentials.demagnetizing_rod.status_unpowered": "Unpowered",
   "createessentials.demagnetizing_rod.status_speed_too_low": "Speed Too Low",
   "createessentials.demagnetizing_rod.radius_info": "Radius: %s blocks (%s\u00D7%s\u00D7%s)",
-  "createessentials.demagnetizing_rod.hologram_on": "Area hologram: ON",
-  "createessentials.demagnetizing_rod.hologram_off": "Area hologram: OFF",
   "createessentials.backpack.colored": "%s %s"
 }

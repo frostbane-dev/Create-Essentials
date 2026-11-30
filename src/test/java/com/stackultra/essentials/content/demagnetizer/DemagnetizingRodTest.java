@@ -21,7 +21,6 @@ class DemagnetizingRodTest {
     @AfterEach
     void cleanupTracker() {
         DemagnetizingFieldTracker.clearAll();
-        DemagnetizingFieldTracker.clearClientPinned();
     }
 
     @Test

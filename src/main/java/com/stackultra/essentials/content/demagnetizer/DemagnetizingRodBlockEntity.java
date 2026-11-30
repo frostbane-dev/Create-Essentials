@@ -14,13 +14,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -40,7 +35,6 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
     public static final double STRESS_IMPACT = 4.0D;
 
     private ScrollValueBehaviour radiusBehaviour;
-    private boolean alwaysShowArea = false;
 
     private boolean lastTrackedActive = false;
     private int lastTrackedRadius = -1;
@@ -55,16 +49,7 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
         radiusBehaviour = new ScrollValueBehaviour(
                 Component.translatable("createessentials.demagnetizing_rod.radius"),
                 this,
-                new RadiusValueBoxTransform()) {
-            @Override
-            public void onShortInteract(Player player, InteractionHand hand, Direction side, BlockHitResult hitResult) {
-                if (player != null && !player.isShiftKeyDown() && player.getItemInHand(hand).isEmpty()) {
-                    toggleAlwaysShowArea(player);
-                    return;
-                }
-                super.onShortInteract(player, hand, side, hitResult);
-            }
-        };
+                new RadiusValueBoxTransform());
         radiusBehaviour.between(DemagnetizingFieldTracker.MIN_RADIUS, DemagnetizingFieldTracker.MAX_RADIUS);
         radiusBehaviour.value = DemagnetizingFieldTracker.DEFAULT_RADIUS;
         radiusBehaviour.withFormatter(String::valueOf);
@@ -85,41 +70,14 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
         return !isOverStressed() && DemagnetizingFieldTracker.isSpeedSufficient(getSpeed());
     }
 
-    public boolean isAlwaysShowArea() {
-        return alwaysShowArea;
-    }
-
     public AABB getFieldBounds() {
         return DemagnetizingFieldTracker.computeFieldBounds(worldPosition, getRadius());
-    }
-
-    public void toggleAlwaysShowArea(Player player) {
-        if (level == null || level.isClientSide)
-            return;
-        alwaysShowArea = !alwaysShowArea;
-        notifyUpdate();
-        level.playSound(
-                null,
-                worldPosition,
-                SoundEvents.LEVER_CLICK,
-                SoundSource.BLOCKS,
-                0.45F,
-                alwaysShowArea ? 1.25F : 0.8F);
-        if (player != null) {
-            player.displayClientMessage(
-                    Component.translatable(alwaysShowArea
-                                    ? "createessentials.demagnetizing_rod.hologram_on"
-                                    : "createessentials.demagnetizing_rod.hologram_off")
-                            .withStyle(alwaysShowArea ? ChatFormatting.AQUA : ChatFormatting.GRAY),
-                    true);
-        }
     }
 
     @Override
     public void initialize() {
         super.initialize();
         syncServerTracker();
-        syncClientPinned();
     }
 
     @Override
@@ -138,19 +96,19 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
 
     @Override
     public void remove() {
-        unregisterAllTrackers();
+        unregisterTracker();
         super.remove();
     }
 
     @Override
     public void onChunkUnloaded() {
-        unregisterAllTrackers();
+        unregisterTracker();
         super.onChunkUnloaded();
     }
 
     @Override
     public void invalidate() {
-        unregisterAllTrackers();
+        unregisterTracker();
         super.invalidate();
     }
 
@@ -166,18 +124,8 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
         }
     }
 
-    private void syncClientPinned() {
-        if (level == null || !level.isClientSide)
-            return;
-        DemagnetizingFieldTracker.updateClientPinned(level.dimension(), worldPosition, !isRemoved() && alwaysShowArea);
-    }
-
-    private void unregisterAllTrackers() {
-        if (level == null)
-            return;
-        if (level.isClientSide) {
-            DemagnetizingFieldTracker.removeClientPinned(level.dimension(), worldPosition);
-        } else {
+    private void unregisterTracker() {
+        if (level != null && !level.isClientSide) {
             DemagnetizingFieldTracker.remove(level.dimension(), worldPosition);
             lastTrackedActive = false;
             lastTrackedRadius = -1;
@@ -185,18 +133,9 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
     }
 
     @Override
-    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        tag.putBoolean("AlwaysShowArea", alwaysShowArea);
-        super.write(tag, registries, clientPacket);
-    }
-
-    @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
-        alwaysShowArea = tag.getBoolean("AlwaysShowArea");
         super.read(tag, registries, clientPacket);
-        if (clientPacket) {
-            syncClientPinned();
-        } else {
+        if (!clientPacket) {
             syncServerTracker();
         }
     }
@@ -236,7 +175,12 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
     private static class RadiusValueBoxTransform extends ValueBoxTransform.Sided {
         @Override
         protected Vec3 getSouthLocation() {
-            return VecHelper.voxelSpace(8, 2, 15.05);
+            return VecHelper.voxelSpace(8, 4.25, 15.05);
+        }
+
+        @Override
+        public float getScale() {
+            return 0.42F;
         }
 
         @Override

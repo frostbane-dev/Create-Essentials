@@ -1,8 +1,8 @@
 package com.stackultra.essentials.client;
 
 import com.simibubi.create.CreateClient;
+import com.simibubi.create.content.equipment.goggles.GogglesItem;
 import com.stackultra.essentials.CreateEssentials;
-import com.stackultra.essentials.content.demagnetizer.DemagnetizingFieldTracker;
 import com.stackultra.essentials.content.demagnetizer.DemagnetizingRodBlockEntity;
 import net.createmod.catnip.outliner.Outliner;
 import net.minecraft.client.Minecraft;
@@ -18,26 +18,24 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-import java.util.HashSet;
-import java.util.Set;
-
 /**
  * Strictly client-side 3D area hologram renderer for the Demagnetizing Rod using Create/Catnip's
- * {@link Outliner}. Renders the exact demagnetized bounding box when:
- * <ul>
- *     <li>The player is looking directly at a Demagnetizing Rod,</li>
- *     <li>The player is adjusting a Demagnetizing Rod's {@code ScrollValueBehaviour}, or</li>
- *     <li>The rod has "Always Show Area" toggled ON.</li>
- * </ul>
+ * {@link Outliner}. Renders the exact demagnetized bounding box ONLY when the local player is
+ * wearing Engineer's Goggles and looking directly at (or scrolling the radius of) a Demagnetizing Rod.
+ * Immediately clears the outline the instant the player looks away or removes their Goggles.
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = CreateEssentials.MOD_ID, value = Dist.CLIENT)
 public final class DemagnetizerClientHandler {
 
+    private static final Object HOLOGRAM_SLOT = new Object();
+
     private static final int ACTIVE_CYAN = 0x44D4F0;
     private static final int INACTIVE_COPPER = 0xD87A3A;
     private static final float LINE_WIDTH = 1 / 16f;
     private static final double INFLATE = 1 / 128d;
+
+    private static boolean showingHologram = false;
 
     private DemagnetizerClientHandler() {
     }
@@ -46,56 +44,56 @@ public final class DemagnetizerClientHandler {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || mc.player == null || mc.isPaused())
+        if (level == null || mc.player == null) {
+            clearOutline();
+            return;
+        }
+        if (mc.isPaused())
             return;
 
-        Set<BlockPos> toRender = new HashSet<>();
-
-        // 1. Pinned "Always Show Area" rods in this dimension
-        for (BlockPos pinned : DemagnetizingFieldTracker.getClientPinned(level.dimension())) {
-            if (level.isLoaded(pinned)
-                    && level.getBlockEntity(pinned) instanceof DemagnetizingRodBlockEntity rod
-                    && rod.isAlwaysShowArea()) {
-                toRender.add(pinned);
-            }
-        }
-
-        // 2. Rod the player is directly looking at
-        HitResult hit = mc.hitResult;
-        if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
-            BlockPos hitPos = bhr.getBlockPos();
-            if (level.getBlockEntity(hitPos) instanceof DemagnetizingRodBlockEntity) {
-                toRender.add(hitPos.immutable());
-            }
-        }
-
-        // 3. Rod whose ScrollValueBehaviour board is currently being adjusted
-        BlockPos heldPos = CreateClient.VALUE_SETTINGS_HANDLER.interactHeldPos;
-        if (heldPos != null && level.getBlockEntity(heldPos) instanceof DemagnetizingRodBlockEntity) {
-            toRender.add(heldPos.immutable());
-        }
-
-        if (toRender.isEmpty())
+        if (!GogglesItem.isWearingGoggles(mc.player)) {
+            clearOutline();
             return;
-
-        Outliner outliner = Outliner.getInstance();
-        for (BlockPos pos : toRender) {
-            if (!(level.getBlockEntity(pos) instanceof DemagnetizingRodBlockEntity rod))
-                continue;
-            AABB box = rod.getFieldBounds().inflate(INFLATE);
-            int color = rod.isFieldActive() ? ACTIVE_CYAN : INACTIVE_COPPER;
-            outliner.showAABB(slotKey(pos), box)
-                    .colored(color)
-                    .lineWidth(LINE_WIDTH);
         }
+
+        DemagnetizingRodBlockEntity target = findLookedAtRod(mc, level);
+        if (target == null) {
+            clearOutline();
+            return;
+        }
+
+        AABB box = target.getFieldBounds().inflate(INFLATE);
+        int color = target.isFieldActive() ? ACTIVE_CYAN : INACTIVE_COPPER;
+        Outliner.getInstance().showAABB(HOLOGRAM_SLOT, box)
+                .colored(color)
+                .lineWidth(LINE_WIDTH);
+        showingHologram = true;
     }
 
     @SubscribeEvent
     public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        DemagnetizingFieldTracker.clearClientPinned();
+        clearOutline();
     }
 
-    private static String slotKey(BlockPos pos) {
-        return "demagnetizing_rod_" + pos.asLong();
+    private static DemagnetizingRodBlockEntity findLookedAtRod(Minecraft mc, ClientLevel level) {
+        BlockPos heldPos = CreateClient.VALUE_SETTINGS_HANDLER.interactHeldPos;
+        if (heldPos != null && level.getBlockEntity(heldPos) instanceof DemagnetizingRodBlockEntity heldRod) {
+            return heldRod;
+        }
+
+        HitResult hit = mc.hitResult;
+        if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
+            if (level.getBlockEntity(bhr.getBlockPos()) instanceof DemagnetizingRodBlockEntity lookedRod) {
+                return lookedRod;
+            }
+        }
+        return null;
+    }
+
+    private static void clearOutline() {
+        if (showingHologram) {
+            Outliner.getInstance().remove(HOLOGRAM_SLOT);
+            showingHologram = false;
+        }
     }
 }
