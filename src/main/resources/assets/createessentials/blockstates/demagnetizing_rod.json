@@ -1,7 +1,30 @@
 {
   "variants": {
-    "": {
+    "facing=up": {
       "model": "createessentials:block/demagnetizing_rod"
+    },
+    "facing=down": {
+      "model": "createessentials:block/demagnetizing_rod",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "createessentials:block/demagnetizing_rod",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "createessentials:block/demagnetizing_rod",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "createessentials:block/demagnetizing_rod",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "createessentials:block/demagnetizing_rod",
+      "x": 90,
+      "y": 270
     }
   }
 }

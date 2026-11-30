@@ -104,7 +104,7 @@
   "item.createessentials.demagnetizing_rod": "Demagnetizing Rod",
   "block.createessentials.demagnetizing_rod.tooltip.summary": "Projects a kinetic _demagnetization field_ that prevents magnets from pulling or teleporting items inside its area.",
   "block.createessentials.demagnetizing_rod.tooltip.condition1": "Kinetic Power",
-  "block.createessentials.demagnetizing_rod.tooltip.behaviour1": "Accepts rotational power from the _bottom face_ and activates at _16+ RPM_.",
+  "block.createessentials.demagnetizing_rod.tooltip.behaviour1": "Accepts rotational power from its _base face_ (6-way directional) and activates at _16+ RPM_.",
   "block.createessentials.demagnetizing_rod.tooltip.condition2": "Area Radius",
   "block.createessentials.demagnetizing_rod.tooltip.behaviour2": "Use the _side scroll panel_ to set the protected cube radius from _2 to 16 blocks_.",
   "block.createessentials.demagnetizing_rod.tooltip.condition3": "Engineer's Goggles",

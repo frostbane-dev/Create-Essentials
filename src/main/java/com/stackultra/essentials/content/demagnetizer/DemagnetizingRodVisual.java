@@ -21,13 +21,15 @@ public class DemagnetizingRodVisual extends KineticBlockEntityVisual<Demagnetizi
     public DemagnetizingRodVisual(VisualizationContext context, DemagnetizingRodBlockEntity blockEntity, float partialTick) {
         super(context, blockEntity, partialTick);
 
+        Direction shaftFace = blockState.getValue(DemagnetizingRodBlock.FACING).getOpposite();
+
         this.shaft = instancerProvider()
                 .instancer(AllInstanceTypes.ROTATING, Models.partial(AllPartialModels.SHAFT_HALF))
                 .createInstance();
 
         this.shaft.setup(blockEntity)
                 .setPosition(getVisualPosition())
-                .rotateToFace(Direction.SOUTH, Direction.DOWN)
+                .rotateToFace(Direction.SOUTH, shaftFace)
                 .setChanged();
     }
 

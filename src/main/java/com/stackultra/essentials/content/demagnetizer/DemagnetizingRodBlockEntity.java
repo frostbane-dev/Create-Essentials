@@ -173,6 +173,19 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
     }
 
     private static class RadiusValueBoxTransform extends ValueBoxTransform.Sided {
+        private static final double ALONG_FACING = (4.25 - 8.0) / 16.0;
+        private static final double ALONG_SIDE = 7.05 / 16.0;
+
+        @Override
+        public Vec3 getLocalOffset(net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockState state) {
+            Direction facing = state.getValue(DemagnetizingRodBlock.FACING);
+            Direction side = getSide();
+            return new Vec3(
+                    0.5 + facing.getStepX() * ALONG_FACING + side.getStepX() * ALONG_SIDE,
+                    0.5 + facing.getStepY() * ALONG_FACING + side.getStepY() * ALONG_SIDE,
+                    0.5 + facing.getStepZ() * ALONG_FACING + side.getStepZ() * ALONG_SIDE);
+        }
+
         @Override
         protected Vec3 getSouthLocation() {
             return VecHelper.voxelSpace(8, 4.25, 15.05);
@@ -185,7 +198,7 @@ public class DemagnetizingRodBlockEntity extends KineticBlockEntity implements I
 
         @Override
         protected boolean isSideActive(BlockState state, Direction direction) {
-            return direction.getAxis().isHorizontal();
+            return direction.getAxis() != state.getValue(DemagnetizingRodBlock.FACING).getAxis();
         }
     }
 }

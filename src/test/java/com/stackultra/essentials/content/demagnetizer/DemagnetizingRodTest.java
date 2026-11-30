@@ -116,22 +116,40 @@ class DemagnetizingRodTest {
     }
 
     @Test
-    void registeredBlockExposesBottomKineticShaftNonOccludingShapeAndStressImpact() {
+    void registeredBlockExposesSixWayKineticShaftDirectionalShapeAndStressImpact() {
         DemagnetizingRodBlock block = AllBlocks.DEMAGNETIZING_ROD.get();
-        BlockState state = block.defaultBlockState();
+        assertEquals(Direction.UP, block.defaultBlockState().getValue(DemagnetizingRodBlock.FACING));
 
-        assertEquals(Direction.Axis.Y, block.getRotationAxis(state));
-        for (Direction face : Direction.values()) {
-            assertEquals(face == Direction.DOWN, block.hasShaftTowards(null, BlockPos.ZERO, state, face),
-                    "Demagnetizing Rod shaft must connect only on Direction.DOWN (checked " + face + ")");
+        for (Direction facing : Direction.values()) {
+            BlockState state = block.defaultBlockState().setValue(DemagnetizingRodBlock.FACING, facing);
+
+            assertEquals(facing.getAxis(), block.getRotationAxis(state),
+                    "Rotation axis must match FACING=" + facing);
+            for (Direction face : Direction.values()) {
+                assertEquals(face == facing.getOpposite(),
+                        block.hasShaftTowards(null, BlockPos.ZERO, state, face),
+                        "Demagnetizing Rod shaft must connect only on FACING.getOpposite() for FACING=" + facing + " (checked " + face + ")");
+            }
+
+            VoxelShape shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
+            assertNotEquals(Shapes.block(), shape);
+            assertFalse(shape.isEmpty());
+            assertFalse(state.canOcclude());
+            assertEquals(1.0F, state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), 1e-5F);
+            assertTrue(state.propagatesSkylightDown(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+            assertEquals(0, state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
         }
 
-        VoxelShape shape = state.getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
-        assertNotEquals(Shapes.block(), shape);
-        assertFalse(state.canOcclude());
-        assertEquals(1.0F, state.getShadeBrightness(EmptyBlockGetter.INSTANCE, BlockPos.ZERO), 1e-5F);
-        assertTrue(state.propagatesSkylightDown(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
-        assertEquals(0, state.getLightBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO));
+        // Verify distinct directional shapes for orthogonal axes
+        VoxelShape upShape = block.defaultBlockState().setValue(DemagnetizingRodBlock.FACING, Direction.UP)
+                .getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
+        VoxelShape northShape = block.defaultBlockState().setValue(DemagnetizingRodBlock.FACING, Direction.NORTH)
+                .getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
+        VoxelShape eastShape = block.defaultBlockState().setValue(DemagnetizingRodBlock.FACING, Direction.EAST)
+                .getShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
+        assertNotEquals(upShape.bounds(), northShape.bounds());
+        assertNotEquals(upShape.bounds(), eastShape.bounds());
+        assertNotEquals(northShape.bounds(), eastShape.bounds());
 
         assertEquals(DemagnetizingRodBlockEntity.STRESS_IMPACT, BlockStressValues.getImpact(block), 1e-5D);
     }

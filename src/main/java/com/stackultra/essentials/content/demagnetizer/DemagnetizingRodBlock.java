@@ -1,15 +1,17 @@
 package com.stackultra.essentials.content.demagnetizer;
 
-import com.simibubi.create.content.kinetics.base.KineticBlock;
+import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import com.stackultra.essentials.registry.AllBlockEntities;
 import com.stackultra.essentials.registry.AllItems;
+import net.createmod.catnip.math.VoxelShaper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -25,12 +27,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 
 /**
- * Kinetic Demagnetizing Rod block that accepts rotational power from its bottom face
- * ({@link Direction#DOWN}, vertical Y-axis) and blocks magnet attraction inside its configured area.
+ * 6-way directional kinetic Demagnetizing Rod block.
+ * {@link #FACING} points outward from the rod tip; the kinetic shaft input connects on
+ * {@code FACING.getOpposite()} along {@code FACING.getAxis()}.
  */
-public class DemagnetizingRodBlock extends KineticBlock implements IBE<DemagnetizingRodBlockEntity> {
+public class DemagnetizingRodBlock extends DirectionalKineticBlock implements IBE<DemagnetizingRodBlockEntity> {
 
-    private static final VoxelShape SHAPE = Shapes.or(
+    private static final VoxelShape UP_SHAPE = Shapes.or(
             Block.box(6, 0, 6, 10, 2, 10),
             Block.box(2, 2, 2, 14, 6, 14),
             Block.box(4, 6, 4, 12, 7, 12),
@@ -40,23 +43,35 @@ public class DemagnetizingRodBlock extends KineticBlock implements IBE<Demagneti
             Block.box(4, 14, 4, 12, 15, 12),
             Block.box(7, 15, 7, 9, 16, 9));
 
+    private static final VoxelShaper SHAPES = VoxelShaper.forDirectional(UP_SHAPE, Direction.UP);
+
     public DemagnetizingRodBlock(Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP));
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        Direction clicked = context.getClickedFace();
+        Direction facing = (context.getPlayer() != null && context.getPlayer().isShiftKeyDown())
+                ? clicked.getOpposite()
+                : clicked;
+        return defaultBlockState().setValue(FACING, facing);
     }
 
     @Override
     public Direction.Axis getRotationAxis(BlockState state) {
-        return Direction.Axis.Y;
+        return state.getValue(FACING).getAxis();
     }
 
     @Override
     public boolean hasShaftTowards(LevelReader world, BlockPos pos, BlockState state, Direction face) {
-        return face == Direction.DOWN;
+        return face == state.getValue(FACING).getOpposite();
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
+        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override

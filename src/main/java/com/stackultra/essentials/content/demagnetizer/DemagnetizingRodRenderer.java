@@ -35,7 +35,8 @@ public class DemagnetizingRodRenderer extends KineticBlockEntityRenderer<Demagne
             return;
 
         BlockState state = be.getBlockState();
-        SuperByteBuffer shaft = CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, Direction.DOWN);
+        Direction shaftFace = state.getValue(DemagnetizingRodBlock.FACING).getOpposite();
+        SuperByteBuffer shaft = CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, shaftFace);
 
         int packedLight = be.getLevel() != null
                 ? LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos())
