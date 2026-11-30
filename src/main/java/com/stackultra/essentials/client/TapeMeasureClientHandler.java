@@ -45,6 +45,8 @@ public final class TapeMeasureClientHandler {
     private static final Object SLOT_CENTER = new Object();
     private static final Object SLOT_PREVIEW = new Object();
 
+    private static boolean wasShowingTapeHud = false;
+
     private TapeMeasureClientHandler() {
     }
 
@@ -52,44 +54,61 @@ public final class TapeMeasureClientHandler {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
-        if (player == null || mc.level == null || mc.isPaused())
-            return;
-
-        ResourceLocation dim = mc.level.dimension().location();
-        ItemStack tape = findActiveTape(player.getInventory(), dim);
-        if (tape.isEmpty())
-            return;
-
-        TapeMeasureData data = BrassTapeMeasureItem.getData(tape);
-        Outliner outliner = Outliner.getInstance();
-
-        if (data.isComplete()) {
-            TapeMeasureData.Measurement m = data.measurement().orElseThrow();
-            outliner.showAABB(SLOT_BOX, box(m.min(), m.max()).inflate(INFLATE))
-                    .colored(BRASS)
-                    .lineWidth(OUTER_WIDTH);
-            outliner.showAABB(SLOT_CENTER, box(m.centerMin(), m.centerMax()).deflate(INFLATE * 4))
-                    .colored(CENTER)
-                    .lineWidth(INNER_WIDTH);
+        if (player == null || mc.level == null) {
+            wasShowingTapeHud = false;
             return;
         }
-
-        BlockPos a = data.posA().orElseThrow();
-        outliner.showAABB(SLOT_A, box(a, a).inflate(INFLATE))
-                .colored(BRASS_SOFT)
-                .lineWidth(INNER_WIDTH);
-
-        if (!isHeld(player, tape))
+        if (mc.isPaused())
             return;
-        HitResult hit = mc.hitResult;
-        if (!(hit instanceof BlockHitResult bhr) || hit.getType() != HitResult.Type.BLOCK)
-            return;
-        TapeMeasureData.Measurement preview = new TapeMeasureData.Measurement(a, bhr.getBlockPos());
-        outliner.showAABB(SLOT_PREVIEW, box(preview.min(), preview.max()).inflate(INFLATE * 2))
-                .colored(BRASS)
-                .lineWidth(OUTER_WIDTH);
-        player.displayClientMessage(Component.translatable("createessentials.brass_tape_measure.preview",
-                preview.sizeString(), preview.volume()).withStyle(ChatFormatting.YELLOW), true);
+
+        boolean showingHud = false;
+        ResourceLocation dim = mc.level.dimension().location();
+        ItemStack tape = findActiveTape(player.getInventory(), dim);
+        if (!tape.isEmpty()) {
+            TapeMeasureData data = BrassTapeMeasureItem.getData(tape);
+            Outliner outliner = Outliner.getInstance();
+
+            if (data.isComplete()) {
+                TapeMeasureData.Measurement m = data.measurement().orElseThrow();
+                outliner.showAABB(SLOT_BOX, box(m.min(), m.max()).inflate(INFLATE))
+                        .colored(BRASS)
+                        .lineWidth(OUTER_WIDTH);
+                outliner.showAABB(SLOT_CENTER, box(m.centerMin(), m.centerMax()).deflate(INFLATE * 4))
+                        .colored(CENTER)
+                        .lineWidth(INNER_WIDTH);
+                if (isHeld(player, tape)) {
+                    player.displayClientMessage(BrassTapeMeasureItem.summary(m).withStyle(ChatFormatting.GOLD), true);
+                    showingHud = true;
+                }
+            } else {
+                BlockPos a = data.posA().orElseThrow();
+                outliner.showAABB(SLOT_A, box(a, a).inflate(INFLATE))
+                        .colored(BRASS_SOFT)
+                        .lineWidth(INNER_WIDTH);
+
+                if (isHeld(player, tape)) {
+                    HitResult hit = mc.hitResult;
+                    if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
+                        TapeMeasureData.Measurement preview = new TapeMeasureData.Measurement(a, bhr.getBlockPos());
+                        outliner.showAABB(SLOT_PREVIEW, box(preview.min(), preview.max()).inflate(INFLATE * 2))
+                                .colored(BRASS)
+                                .lineWidth(OUTER_WIDTH);
+                        player.displayClientMessage(Component.translatable("createessentials.brass_tape_measure.preview",
+                                preview.sizeString(), preview.volume()).withStyle(ChatFormatting.YELLOW), true);
+                        showingHud = true;
+                    }
+                }
+            }
+        }
+
+        if (showingHud) {
+            wasShowingTapeHud = true;
+        } else if (wasShowingTapeHud) {
+            if (!isHoldingTape(player)) {
+                player.displayClientMessage(Component.empty(), true);
+            }
+            wasShowingTapeHud = false;
+        }
     }
 
     /** Main hand, then offhand, then the rest of the inventory. */
@@ -117,6 +136,11 @@ public final class TapeMeasureClientHandler {
 
     private static boolean isHeld(LocalPlayer player, ItemStack tape) {
         return player.getMainHandItem() == tape || player.getOffhandItem() == tape;
+    }
+
+    private static boolean isHoldingTape(LocalPlayer player) {
+        return player.getMainHandItem().getItem() instanceof BrassTapeMeasureItem
+                || player.getOffhandItem().getItem() instanceof BrassTapeMeasureItem;
     }
 
     private static AABB box(BlockPos min, BlockPos max) {
