@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "S": {
+      "item": "create:shaft"
+    },
+    "P": {
+      "item": "minecraft:scaffolding"
+    },
+    "C": {
+      "item": "create:cogwheel"
+    },
+    "B": {
+      "item": "create:brass_ingot"
+    }
+  },
+  "pattern": [
+    "ASA",
+    "PCP",
+    "BBB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createessentials:scaffolding_reel"
+  }
+}

@@ -5,6 +5,8 @@ import com.stackultra.essentials.content.backpack.MagneticBackpackItem;
 import com.stackultra.essentials.content.backpack.MechanicalBackpackItem;
 import com.stackultra.essentials.content.backpack.NetheriteBackpackItem;
 import com.stackultra.essentials.content.magnet.MagnetTier;
+import com.stackultra.essentials.content.scaffolding.ScaffoldingReelContents;
+import com.stackultra.essentials.content.scaffolding.ScaffoldingReelItem;
 import com.stackultra.essentials.content.magnet.RotationalMagnetItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -55,6 +57,12 @@ public class AllItems {
                             .rarity(Rarity.UNCOMMON)
                             .fireResistant()
                             .component(AllDataComponents.CHARGE, MagnetTier.BACKPACK.maxCharge(0))));
+
+    public static final DeferredItem<ScaffoldingReelItem> SCAFFOLDING_REEL =
+            ITEMS.register("scaffolding_reel", () -> new ScaffoldingReelItem(
+                    new Item.Properties()
+                            .stacksTo(1)
+                            .component(AllDataComponents.SCAFFOLDING_REEL, ScaffoldingReelContents.EMPTY)));
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
