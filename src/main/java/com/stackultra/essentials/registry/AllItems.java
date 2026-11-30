@@ -9,6 +9,7 @@ import com.stackultra.essentials.content.scaffolding.ScaffoldingReelContents;
 import com.stackultra.essentials.content.scaffolding.ScaffoldingReelItem;
 import com.stackultra.essentials.content.tape.BrassTapeMeasureItem;
 import com.stackultra.essentials.content.magnet.RotationalMagnetItem;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
@@ -68,6 +69,11 @@ public class AllItems {
     public static final DeferredItem<BrassTapeMeasureItem> BRASS_TAPE_MEASURE =
             ITEMS.register("brass_tape_measure", () -> new BrassTapeMeasureItem(
                     new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<BlockItem> DEMAGNETIZING_ROD =
+            ITEMS.register("demagnetizing_rod", () -> new BlockItem(
+                    AllBlocks.DEMAGNETIZING_ROD.get(),
+                    new Item.Properties()));
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);

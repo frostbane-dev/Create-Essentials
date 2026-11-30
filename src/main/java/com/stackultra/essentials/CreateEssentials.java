@@ -62,6 +62,7 @@ public class CreateEssentials {
     private static void registerTooltipModifiers() {
         registerTooltipModifier(AllItems.ROTATIONAL_MAGNET.get());
         registerTooltipModifier(AllItems.PRECISION_MAGNET.get());
+        registerTooltipModifier(AllItems.DEMAGNETIZING_ROD.get());
         registerTooltipModifier(AllItems.SCAFFOLDING_REEL.get());
         registerTooltipModifier(AllItems.BRASS_TAPE_MEASURE.get());
     }
@@ -77,6 +78,8 @@ public class CreateEssentials {
                     || block == AllBlocks.PRECISION_MAGNET.get()
                     || block == AllBlocks.MAGNETIC_BACKPACK.get())
                 return () -> MAGNET_STRESS_IMPACT;
+            if (block == AllBlocks.DEMAGNETIZING_ROD.get())
+                return () -> com.stackultra.essentials.content.demagnetizer.DemagnetizingRodBlockEntity.STRESS_IMPACT;
             return null;
         });
     }

@@ -3,6 +3,7 @@ package com.stackultra.essentials.registry;
 import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.content.backpack.MagneticBackpackBlockEntity;
 import com.stackultra.essentials.content.backpack.MechanicalBackpackBlockEntity;
+import com.stackultra.essentials.content.demagnetizer.DemagnetizingRodBlockEntity;
 import com.stackultra.essentials.content.magnet.RotationalMagnetBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -29,6 +30,11 @@ public class AllBlockEntities {
             BLOCK_ENTITIES.register("magnetic_backpack", () ->
                     BlockEntityType.Builder.of(MagneticBackpackBlockEntity::new,
                             AllBlocks.MAGNETIC_BACKPACK.get()).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<DemagnetizingRodBlockEntity>> DEMAGNETIZING_ROD =
+            BLOCK_ENTITIES.register("demagnetizing_rod", () ->
+                    BlockEntityType.Builder.of(DemagnetizingRodBlockEntity::new,
+                            AllBlocks.DEMAGNETIZING_ROD.get()).build(null));
 
     public static void register(IEventBus bus) {
         BLOCK_ENTITIES.register(bus);

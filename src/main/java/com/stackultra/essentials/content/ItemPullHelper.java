@@ -1,5 +1,6 @@
 package com.stackultra.essentials.content;
 
+import com.stackultra.essentials.content.demagnetizer.DemagnetizingFieldTracker;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -21,11 +22,13 @@ public final class ItemPullHelper {
     /**
      * Returns {@code true} only for alive, non-empty {@link ItemEntity} instances whose
      * pickup delay has expired (protecting freshly player-dropped items and modded
-     * {@code setNeverPickUp()} display/pedestal entities).
+     * {@code setNeverPickUp()} display/pedestal entities) and that are not inside an active
+     * Demagnetizing Rod field.
      */
     public static boolean canPullOrPickup(ItemEntity itemEntity) {
         return itemEntity != null
-                && isPickable(itemEntity.isAlive(), itemEntity.hasPickUpDelay(), itemEntity.getItem().isEmpty());
+                && isPickable(itemEntity.isAlive(), itemEntity.hasPickUpDelay(), itemEntity.getItem().isEmpty())
+                && !DemagnetizingFieldTracker.isProtected(itemEntity);
     }
 
     public static boolean isPickable(boolean alive, boolean hasPickUpDelay, boolean stackEmpty) {

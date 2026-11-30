@@ -4,6 +4,7 @@ import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.content.backpack.BackpackSounds;
 import com.stackultra.essentials.content.backpack.MagneticBackpackBlock;
 import com.stackultra.essentials.content.backpack.MechanicalBackpackBlock;
+import com.stackultra.essentials.content.demagnetizer.DemagnetizingRodBlock;
 import com.stackultra.essentials.content.magnet.MagnetTier;
 import com.stackultra.essentials.content.magnet.RotationalMagnetBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -28,6 +29,20 @@ public class AllBlocks {
 
     public static final DeferredBlock<MagneticBackpackBlock> MAGNETIC_BACKPACK =
             BLOCKS.register("magnetic_backpack", () -> new MagneticBackpackBlock(backpackProperties(MapColor.METAL)));
+
+    public static final DeferredBlock<DemagnetizingRodBlock> DEMAGNETIZING_ROD =
+            BLOCKS.register("demagnetizing_rod", () -> new DemagnetizingRodBlock(demagnetizerProperties()));
+
+    private static BlockBehaviour.Properties demagnetizerProperties() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(1.5F, 6.0F)
+                .noOcclusion()
+                .isViewBlocking((state, level, pos) -> false)
+                .isSuffocating((state, level, pos) -> false)
+                .isRedstoneConductor((state, level, pos) -> false)
+                .sound(SoundType.METAL);
+    }
 
     private static BlockBehaviour.Properties magnetProperties() {
         return BlockBehaviour.Properties.of()

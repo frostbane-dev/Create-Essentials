@@ -23,6 +23,7 @@ public class AllCreativeTabs {
                         output.accept(AllItems.MAGNETIC_BACKPACK.get());
                         output.accept(AllItems.ROTATIONAL_MAGNET.get());
                         output.accept(AllItems.PRECISION_MAGNET.get());
+                        output.accept(AllItems.DEMAGNETIZING_ROD.get());
                         output.accept(AllItems.SCAFFOLDING_REEL.get());
                         output.accept(AllItems.BRASS_TAPE_MEASURE.get());
                     })

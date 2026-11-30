@@ -96,6 +96,9 @@ public class ClientEvents {
             SimpleBlockEntityVisualizer.builder(AllBlockEntities.MAGNETIC_BACKPACK.get())
                     .factory(MagneticBackpackVisual::new)
                     .apply();
+            SimpleBlockEntityVisualizer.builder(AllBlockEntities.DEMAGNETIZING_ROD.get())
+                    .factory(com.stackultra.essentials.content.demagnetizer.DemagnetizingRodVisual::new)
+                    .apply();
 
             ResourceLocation colorProp = ResourceLocation.fromNamespaceAndPath(CreateEssentials.MOD_ID, "color");
             net.minecraft.client.renderer.item.ItemPropertyFunction colorFn =
@@ -115,6 +118,8 @@ public class ClientEvents {
         event.registerBlockEntityRenderer(AllBlockEntities.MECHANICAL_BACKPACK.get(),
                 com.stackultra.essentials.content.backpack.MechanicalBackpackRenderer::new);
         event.registerBlockEntityRenderer(AllBlockEntities.MAGNETIC_BACKPACK.get(), MagneticBackpackRenderer::new);
+        event.registerBlockEntityRenderer(AllBlockEntities.DEMAGNETIZING_ROD.get(),
+                com.stackultra.essentials.content.demagnetizer.DemagnetizingRodRenderer::new);
     }
 
     @SubscribeEvent
