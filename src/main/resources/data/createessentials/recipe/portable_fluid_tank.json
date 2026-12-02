@@ -2,20 +2,23 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
     "B": {
       "tag": "c:ingots/brass"
     },
     "C": {
       "item": "minecraft:copper_ingot"
     },
-    "G": {
-      "item": "minecraft:glass"
+    "F": {
+      "item": "create:fluid_tank"
     }
   },
   "pattern": [
     " B ",
-    "CGC",
-    "CCC"
+    "CFC",
+    "ACA"
   ],
   "result": {
     "count": 1,
