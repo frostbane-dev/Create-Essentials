@@ -1,6 +1,8 @@
 package com.stackultra.essentials.content.fluid;
 
 import com.simibubi.create.content.fluids.drain.ItemDrainBlockEntity;
+import com.simibubi.create.content.fluids.tank.FluidTankBlock;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.stackultra.essentials.CreateEssentials;
@@ -318,6 +320,9 @@ public class PortableFluidTankItem extends Item {
         }
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (isCreateFluidTank(state, blockEntity)) {
+            return InteractionResult.FAIL;
+        }
         if (blockEntity instanceof ItemDrainBlockEntity drainBe) {
             if (!level.mayInteract(player, pos))
                 return InteractionResult.FAIL;
@@ -370,6 +375,8 @@ public class PortableFluidTankItem extends Item {
 
         Fluid fluid = stored.getFluid();
         BlockState clickedState = level.getBlockState(clickedPos);
+        if (isCreateFluidTank(clickedState, level.getBlockEntity(clickedPos)))
+            return InteractionResult.FAIL;
         boolean canPlaceInClicked = clickedState.getBlock() instanceof LiquidBlockContainer container
                 && container.canPlaceLiquid(player, level, clickedPos, clickedState, fluid);
         BlockPos placePos = canPlaceInClicked ? clickedPos : clickedPos.relative(face);
@@ -471,6 +478,18 @@ public class PortableFluidTankItem extends Item {
     }
 
     // ---------------------------------------------------------------- block / drain / cauldron helpers
+
+    public static boolean isCreateFluidTank(@Nullable BlockState state, @Nullable BlockEntity blockEntity) {
+        if (blockEntity instanceof FluidTankBlockEntity)
+            return true;
+        if (state == null)
+            return false;
+        if (state.getBlock() instanceof FluidTankBlock)
+            return true;
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id != null && "create".equals(id.getNamespace())
+                && ("fluid_tank".equals(id.getPath()) || "creative_fluid_tank".equals(id.getPath()));
+    }
 
     @Nullable
     private static IFluidHandler findBlockFluidHandler(Level level, BlockPos pos, Direction face) {

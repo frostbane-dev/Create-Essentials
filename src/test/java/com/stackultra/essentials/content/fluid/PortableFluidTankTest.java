@@ -303,6 +303,26 @@ class PortableFluidTankTest {
     }
 
     @Test
+    void createFluidTankDirectInteractionIsBlockedWhileOtherFluidBlocksRemainAllowed() {
+        var fluidTankState = com.simibubi.create.AllBlocks.FLUID_TANK.getDefaultState();
+        var creativeTankState = com.simibubi.create.AllBlocks.CREATIVE_FLUID_TANK.getDefaultState();
+
+        // Both regular and creative Create Fluid Tank blocks must be blocked
+        assertTrue(PortableFluidTankItem.isCreateFluidTank(fluidTankState, null));
+        assertTrue(PortableFluidTankItem.isCreateFluidTank(creativeTankState, null));
+        assertTrue(com.simibubi.create.content.fluids.tank.FluidTankBlockEntity.class
+                .isAssignableFrom(com.simibubi.create.content.fluids.tank.CreativeFluidTankBlockEntity.class));
+
+        // Other Create fluid blocks and vanilla blocks must NOT be blocked
+        assertFalse(PortableFluidTankItem.isCreateFluidTank(com.simibubi.create.AllBlocks.BASIN.getDefaultState(), null));
+        assertFalse(PortableFluidTankItem.isCreateFluidTank(com.simibubi.create.AllBlocks.ITEM_DRAIN.getDefaultState(), null));
+        assertFalse(PortableFluidTankItem.isCreateFluidTank(com.simibubi.create.AllBlocks.SPOUT.getDefaultState(), null));
+        assertFalse(PortableFluidTankItem.isCreateFluidTank(net.minecraft.world.level.block.Blocks.CAULDRON.defaultBlockState(), null));
+        assertFalse(PortableFluidTankItem.isCreateFluidTank(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), null));
+        assertFalse(PortableFluidTankItem.isCreateFluidTank(null, null));
+    }
+
+    @Test
     void registrationAndResourcesMatchModIdAndFillModelsExist() {
         assertEquals("createessentials:portable_fluid_tank",
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tankItem()).toString());
