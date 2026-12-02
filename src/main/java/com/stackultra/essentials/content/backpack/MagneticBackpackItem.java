@@ -118,8 +118,18 @@ public class MagneticBackpackItem extends BlockItem implements Equipable {
     }
 
     @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return !ItemStack.isSameItem(oldStack, newStack);
+    }
+
+    @Override
     public boolean isEnchantable(ItemStack stack) {
         return true;
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 12;
     }
 
     @Override

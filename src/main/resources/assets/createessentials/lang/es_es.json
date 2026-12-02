@@ -2,9 +2,9 @@
   "item.createessentials.portable_fluid_tank": "Tanque de Fluidos Portátil",
   "item.createessentials.portable_fluid_tank.tooltip.summary": "Un tanque compacto de cobre que almacena hasta _8,000 mB_ (8 cubos) de un solo _fluido_.",
   "item.createessentials.portable_fluid_tank.tooltip.condition1": "Al hacer Clic Derecho",
-  "item.createessentials.portable_fluid_tank.tooltip.behaviour1": "Vierte hasta _1,000 mB_ en un contenedor o caldero, o absorbe una _fuente de fluido_.",
+  "item.createessentials.portable_fluid_tank.tooltip.behaviour1": "Vierte hasta _1,000 mB_ en un contenedor de fluidos, desagüe o caldero, extrae cuando está vacío o absorbe una _fuente de fluido_.",
   "item.createessentials.portable_fluid_tank.tooltip.condition2": "Al Agacharse + Clic Derecho en Contenedor",
-  "item.createessentials.portable_fluid_tank.tooltip.behaviour2": "Extrae hasta _1,000 mB_ del fluido correspondiente de un tanque, máquina o caldero.",
+  "item.createessentials.portable_fluid_tank.tooltip.behaviour2": "Extrae hasta _1,000 mB_ del fluido correspondiente de un contenedor de fluidos, desagüe o caldero.",
   "item.createessentials.portable_fluid_tank.tooltip.condition3": "Al Agacharse + Clic Derecho en Bloque",
   "item.createessentials.portable_fluid_tank.tooltip.behaviour3": "Coloca de forma segura _1,000 mB_ del fluido almacenado en el mundo.",
   "createessentials.portable_fluid_tank.tooltip.empty": "Vacío (%s / %s mB)",
@@ -15,5 +15,6 @@
   "createessentials.portable_fluid_tank.not_enough": "Se necesitan al menos %s mB para colocar",
   "createessentials.portable_fluid_tank.mismatch": "El tanque ya contiene %s",
   "createessentials.portable_fluid_tank.target_full": "El contenedor objetivo está lleno",
-  "createessentials.portable_fluid_tank.target_empty": "El contenedor objetivo no tiene fluido compatible"
+  "createessentials.portable_fluid_tank.target_empty": "El contenedor objetivo no tiene fluido compatible",
+  "config.jade.plugin_createessentials.portable_fluid_tank": "Tanque de Fluidos Portátil"
 }

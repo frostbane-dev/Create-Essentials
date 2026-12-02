@@ -423,4 +423,88 @@ class AuditFixesTest {
         disabledGlint.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         assertTrue(disabledGlint.hasFoil(), "Disabled enchanted/glint magnet must preserve super.isFoil(stack)");
     }
+
+    @Test
+    void itemPullHelperTargetOwnershipRejectsOtherPlayers() {
+        java.util.UUID alice = java.util.UUID.randomUUID();
+        java.util.UUID bob = java.util.UUID.randomUUID();
+        assertTrue(ItemPullHelper.isAllowedTarget(null, alice));
+        assertTrue(ItemPullHelper.isAllowedTarget(alice, alice));
+        assertFalse(ItemPullHelper.isAllowedTarget(bob, alice));
+        assertFalse(ItemPullHelper.canPullOrPickup(null, null));
+    }
+
+    @Test
+    void restockFromToolboxSkipsEmptyGhostCompartmentAndPullsPopulatedCompartment() {
+        PortableToolboxInventory toolbox = PortableToolboxInventory.empty();
+        // Reserve compartment 0 with STONE then empty it (0-count ghost filter)
+        toolbox.insertIntoCompartment(0, new ItemStack(Items.STONE, 4), false);
+        toolbox.extractFromCompartment(0, 4, false);
+        assertTrue(toolbox.isReservedEmpty(0));
+        assertEquals(0, toolbox.getTotalCount(0));
+
+        // Populate compartment 3 with 32 STONE
+        toolbox.insertIntoCompartment(3, new ItemStack(Items.STONE, 32), false);
+        assertEquals(32, toolbox.getTotalCount(3));
+
+        ItemStack extracted = BackpackRestockHandler.extractMatchingFromToolbox(toolbox, new ItemStack(Items.STONE));
+        assertEquals(32, extracted.getCount());
+        assertEquals(Items.STONE, extracted.getItem());
+        assertEquals(0, toolbox.getTotalCount(3));
+    }
+
+    @Test
+    void backtankSupportDeduplicatesByReferenceIdentity() {
+        ItemStack tankA = new ItemStack(Items.IRON_CHESTPLATE);
+        ItemStack tankB = new ItemStack(Items.IRON_CHESTPLATE);
+
+        java.util.List<ItemStack> deduped = com.stackultra.essentials.content.BacktankSupport
+                .deduplicateByIdentity(java.util.List.of(tankA, tankA, tankB, ItemStack.EMPTY));
+        assertEquals(2, deduped.size());
+        assertSame(tankA, deduped.get(0));
+        assertSame(tankB, deduped.get(1));
+    }
+
+    @Test
+    void mechanicalBackpackBlockEntityUpdateTagOmitsInventoryAndToolboxWhileMenuTagIncludesThem() {
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+
+        MechanicalBackpackBlockEntity be = new MechanicalBackpackBlockEntity(
+                BlockPos.ZERO, AllBlocks.MECHANICAL_BACKPACK.get().defaultBlockState());
+        be.getInventory().setStackInSlot(0, new ItemStack(Items.DIAMOND, 8));
+        be.getToolboxInventory().insertIntoCompartment(0, new ItemStack(Items.TORCH, 16), false);
+
+        CompoundTag updateTag = be.getUpdateTag(registries);
+        assertFalse(updateTag.contains("Inventory"), "getUpdateTag must omit full Inventory NBT");
+        assertFalse(updateTag.contains("Toolbox"), "getUpdateTag must omit full Toolbox NBT");
+
+        CompoundTag menuTag = be.buildMenuTag(registries);
+        assertTrue(menuTag.contains("Inventory"), "buildMenuTag must include Inventory NBT");
+        assertTrue(menuTag.contains("Toolbox"), "buildMenuTag must include Toolbox NBT");
+    }
+
+    @Test
+    void magnetsAndMagneticBackpackAvoidBreakResetAndExposePositiveEnchantmentValue() {
+        var magnetItem = AllItems.ROTATIONAL_MAGNET.get();
+        var precisionItem = AllItems.PRECISION_MAGNET.get();
+        var magneticBackpack = AllItems.MAGNETIC_BACKPACK.get();
+
+        ItemStack magA = new ItemStack(magnetItem);
+        ItemStack magB = new ItemStack(magnetItem);
+        magB.set(com.stackultra.essentials.registry.AllDataComponents.CHARGE, 50);
+
+        assertFalse(magnetItem.shouldCauseBlockBreakReset(magA, magB));
+        assertFalse(magnetItem.shouldCauseReequipAnimation(magA, magB, false));
+        assertTrue(magnetItem.shouldCauseReequipAnimation(magA, magB, true));
+        assertTrue(magnetItem.shouldCauseBlockBreakReset(magA, new ItemStack(Items.STONE)));
+        assertTrue(magnetItem.getEnchantmentValue() > 0);
+        assertTrue(precisionItem.getEnchantmentValue() > 0);
+
+        ItemStack bpA = new ItemStack(magneticBackpack);
+        ItemStack bpB = new ItemStack(magneticBackpack);
+        bpB.set(com.stackultra.essentials.registry.AllDataComponents.CHARGE, 100);
+        assertFalse(magneticBackpack.shouldCauseBlockBreakReset(bpA, bpB));
+        assertTrue(magneticBackpack.shouldCauseBlockBreakReset(bpA, new ItemStack(Items.STONE)));
+        assertTrue(magneticBackpack.getEnchantmentValue() > 0);
+    }
 }

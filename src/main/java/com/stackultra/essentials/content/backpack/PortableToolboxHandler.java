@@ -210,7 +210,35 @@ public final class PortableToolboxHandler {
         return stack != null && !stack.isEmpty() && AllItems.EXTENDO_GRIP.isIn(stack);
     }
 
+    public static boolean canPerformHotbarAction(Player player, int requestedHotbarSlot) {
+        if (player == null || player.isSpectator() || !player.isAlive())
+            return false;
+        if (player.containerMenu != player.inventoryMenu)
+            return false;
+        int targetSlot = (requestedHotbarSlot >= 0 && requestedHotbarSlot < Inventory.getSelectionSize())
+                ? requestedHotbarSlot
+                : player.getInventory().selected;
+        if (targetSlot < 0 || targetSlot >= Inventory.getSelectionSize())
+            return false;
+        return !isSlotLocked(player, targetSlot);
+    }
+
+    static boolean isSlotLocked(Player player, int hotbarSlot) {
+        if (player == null || hotbarSlot < 0 || hotbarSlot >= Inventory.getSelectionSize())
+            return true;
+        if (player.containerMenu instanceof AbstractBackpackMenu backpackMenu) {
+            return backpackMenu.lockedInventorySlot == hotbarSlot;
+        }
+        if (player.containerMenu instanceof com.stackultra.essentials.content.magnet.RotationalMagnetMenu magnetMenu) {
+            return com.stackultra.essentials.content.MenuValidationHelper.findPlayerInventorySlot(
+                    player, magnetMenu.getMagnetStack()) == hotbarSlot;
+        }
+        return false;
+    }
+
     public static void equipFromCompartment(ServerPlayer player, int compartment, int requestedHotbarSlot) {
+        if (!canPerformHotbarAction(player, requestedHotbarSlot))
+            return;
         if (compartment < 0 || compartment >= PortableToolboxInventory.COMPARTMENTS)
             return;
         int targetSlot = (requestedHotbarSlot >= 0 && requestedHotbarSlot < Inventory.getSelectionSize())
@@ -309,6 +337,8 @@ public final class PortableToolboxHandler {
     }
 
     public static void returnHeldToToolbox(ServerPlayer player, int requestedHotbarSlot) {
+        if (!canPerformHotbarAction(player, requestedHotbarSlot))
+            return;
         int targetSlot = (requestedHotbarSlot >= 0 && requestedHotbarSlot < Inventory.getSelectionSize())
                 ? requestedHotbarSlot
                 : player.getInventory().selected;
@@ -526,6 +556,9 @@ public final class PortableToolboxHandler {
             anyItemsChanged = true;
         }
 
+        if (anyItemsChanged && rebindMovedLinks(links, toolbox)) {
+            linksChanged = true;
+        }
         if (linksChanged) {
             saveLinks(player, links);
         }

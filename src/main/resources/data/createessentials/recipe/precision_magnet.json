@@ -1,5 +1,5 @@
 {
-  "type": "create:mechanical_crafting",
+  "type": "createessentials:precision_magnet",
   "accept_mirrored": true,
   "key": {
     "B": {

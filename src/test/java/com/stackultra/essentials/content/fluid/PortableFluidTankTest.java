@@ -323,6 +323,82 @@ class PortableFluidTankTest {
     }
 
     @Test
+    void drainFromTargetReturnsUnacceptedRemainderToTarget() {
+        ItemStack stack = newTank();
+        // Leave only 400 mB free space in portable tank
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, PortableFluidTankItem.CAPACITY - 400));
+
+        FluidTank backing = new FluidTank(4_000);
+        backing.setFluid(new FluidStack(Fluids.WATER, 2_000));
+
+        // Misbehaving target handler that drains 1,000 mB on EXECUTE even when 400 mB was requested
+        IFluidHandler overDrainingTarget = new IFluidHandler() {
+            @Override
+            public int getTanks() {
+                return 1;
+            }
+
+            @Override
+            public FluidStack getFluidInTank(int tank) {
+                return backing.getFluid();
+            }
+
+            @Override
+            public int getTankCapacity(int tank) {
+                return backing.getCapacity();
+            }
+
+            @Override
+            public boolean isFluidValid(int tank, FluidStack fluid) {
+                return true;
+            }
+
+            @Override
+            public int fill(FluidStack resource, FluidAction action) {
+                return backing.fill(resource, action);
+            }
+
+            @Override
+            public FluidStack drain(FluidStack resource, FluidAction action) {
+                if (action.execute()) {
+                    return backing.drain(1_000, FluidAction.EXECUTE);
+                }
+                return backing.drain(resource, action);
+            }
+
+            @Override
+            public FluidStack drain(int maxDrain, FluidAction action) {
+                if (action.execute()) {
+                    return backing.drain(1_000, FluidAction.EXECUTE);
+                }
+                return backing.drain(maxDrain, action);
+            }
+        };
+
+        FluidStack moved = PortableFluidTankItem.drainFromTarget(stack, overDrainingTarget, 1_000);
+        assertEquals(400, moved.getAmount());
+        assertEquals(PortableFluidTankItem.CAPACITY, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(1_600, backing.getFluidAmount(),
+                "Unaccepted 600 mB remainder must be returned back to target handler");
+    }
+
+    @Test
+    void getFluidColorPreservesPureBlackAndTreatsMinusOneAsUntinted() {
+        try {
+            // Pure-black fluid (0xFF000000) must be preserved as 0x000000
+            PortableFluidTankItem.registerClientColorResolver(fluid -> 0xFF000000);
+            assertEquals(0x000000, PortableFluidTankItem.getFluidColor(new FluidStack(Fluids.WATER, 1_000)));
+
+            // -1 (0xFFFFFFFF) is untinted and falls back to known fluid colors
+            PortableFluidTankItem.registerClientColorResolver(fluid -> -1);
+            assertEquals(0x3F76E4, PortableFluidTankItem.getFluidColor(new FluidStack(Fluids.WATER, 1_000)));
+            assertEquals(0xE85A19, PortableFluidTankItem.getFluidColor(new FluidStack(Fluids.LAVA, 1_000)));
+        } finally {
+            PortableFluidTankItem.registerClientColorResolver(null);
+        }
+    }
+
+    @Test
     void registrationAndResourcesMatchModIdAndFillModelsExist() {
         assertEquals("createessentials:portable_fluid_tank",
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tankItem()).toString());

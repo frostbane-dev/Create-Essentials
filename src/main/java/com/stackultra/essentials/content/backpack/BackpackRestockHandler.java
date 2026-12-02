@@ -166,11 +166,18 @@ public class BackpackRestockHandler {
     static ItemStack extractMatchingFromToolbox(PortableToolboxInventory toolbox, ItemStack template) {
         if (toolbox == null || template == null || template.isEmpty())
             return ItemStack.EMPTY;
-        int compartment = toolbox.findMatchingCompartment(template);
-        if (compartment < 0 || toolbox.getTotalCount(compartment) <= 0)
-            return ItemStack.EMPTY;
         int maxAmount = Math.max(1, template.getMaxStackSize());
-        return toolbox.extractFromCompartment(compartment, maxAmount, false);
+        for (int c = 0; c < PortableToolboxInventory.COMPARTMENTS; c++) {
+            if (toolbox.getTotalCount(c) <= 0)
+                continue;
+            ItemStack compTemplate = toolbox.getTemplate(c);
+            if (!compTemplate.isEmpty() && ItemStack.isSameItemSameComponents(compTemplate, template)) {
+                ItemStack extracted = toolbox.extractFromCompartment(c, maxAmount, false);
+                if (!extracted.isEmpty())
+                    return extracted;
+            }
+        }
+        return ItemStack.EMPTY;
     }
 
     private static BackpackInventory resolveLiveBackpackInventory(Player player, ItemStack backpack) {

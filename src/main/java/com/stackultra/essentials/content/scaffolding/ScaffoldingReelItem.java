@@ -3,6 +3,7 @@ package com.stackultra.essentials.content.scaffolding;
 import com.stackultra.essentials.registry.AllDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -24,9 +25,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ScaffoldingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public class ScaffoldingReelItem extends Item {
 
@@ -74,6 +80,25 @@ public class ScaffoldingReelItem extends Item {
         return n;
     }
 
+    /** Moves as much of {@code slot} as fits into the reel via {@link Slot#safeTake}, crediting only the actual extracted count. */
+    static int loadFromSlot(ItemStack reel, Slot slot, Player player) {
+        ItemStack other = slot.getItem();
+        if (!isValidScaffolding(other))
+            return 0;
+        ResourceLocation id = BuiltInRegistries.ITEM.getKey(other.getItem());
+        ScaffoldingReelContents c = getContents(reel);
+        int canInsert = c.insertable(id, other.getCount());
+        if (canInsert <= 0)
+            return 0;
+        ItemStack taken = slot.safeTake(canInsert, canInsert, player);
+        if (taken.isEmpty())
+            return 0;
+        int actual = taken.getCount();
+        setContents(reel, c.with(id, actual));
+        slot.setChanged();
+        return actual;
+    }
+
     private static Optional<Item> storedItem(ScaffoldingReelContents c) {
         return c.blockId().flatMap(BuiltInRegistries.ITEM::getOptional);
     }
@@ -96,12 +121,13 @@ public class ScaffoldingReelItem extends Item {
             int moved = n - rest.getCount();
             if (moved > 0) {
                 setContents(reel, c.without(moved));
+                slot.setChanged();
                 playRemove(player);
             }
             return true;
         }
         if (isValidScaffolding(other)) {
-            if (load(reel, other) > 0)
+            if (loadFromSlot(reel, slot, player) > 0)
                 playInsert(player);
             return true;
         }
@@ -119,14 +145,18 @@ public class ScaffoldingReelItem extends Item {
             if (item.isEmpty() || c.extractable() <= 0)
                 return false;
             int n = c.extractable();
-            setContents(reel, c.without(n));
-            access.set(new ItemStack(item.get(), n));
-            playRemove(player);
+            if (access.set(new ItemStack(item.get(), n))) {
+                setContents(reel, c.without(n));
+                slot.setChanged();
+                playRemove(player);
+            }
             return true;
         }
         if (isValidScaffolding(other)) {
-            if (load(reel, other) > 0)
+            if (load(reel, other) > 0) {
+                slot.setChanged();
                 playInsert(player);
+            }
             return true;
         }
         return false;
@@ -145,6 +175,11 @@ public class ScaffoldingReelItem extends Item {
             BlockState clicked = level.getBlockState(ctx.getClickedPos());
             ResourceLocation id = BuiltInRegistries.ITEM.getKey(clicked.getBlock().asItem());
             if (clicked.getBlock() instanceof ScaffoldingBlock && contents.canAccept(id)) {
+                if (!player.mayBuild()
+                        || !level.mayInteract(player, ctx.getClickedPos())
+                        || !player.mayUseItemAt(ctx.getClickedPos(), ctx.getClickedFace(), reel)) {
+                    return InteractionResult.FAIL;
+                }
                 if (contents.retrievalCap() <= 0) {
                     if (!level.isClientSide)
                         player.displayClientMessage(Component.translatable("createessentials.scaffolding_reel.full"), true);
@@ -178,23 +213,54 @@ public class ScaffoldingReelItem extends Item {
                                        Block block, ResourceLocation id) {
         Player player = ctx.getPlayer();
         Level level = ctx.getLevel();
+        if (player == null || !player.mayBuild())
+            return InteractionResult.FAIL;
+        Direction face = ctx.getClickedFace();
         List<BlockPos> found = ScaffoldingReelContents.collect(ctx.getClickedPos(), contents.retrievalCap(),
-                pos -> level.getBlockState(pos).is(block) && level.mayInteract(player, pos));
+                pos -> level.getBlockState(pos).is(block)
+                        && level.mayInteract(player, pos)
+                        && player.mayUseItemAt(pos, face, reel));
         if (found.isEmpty())
             return InteractionResult.FAIL;
 
+        List<BlockPos> removed = new ArrayList<>(found.size());
+        Set<BlockPos> removedSet = new HashSet<>(found.size());
         for (BlockPos pos : found) {
             BlockState state = level.getBlockState(pos);
-            // Flags 2|16: notify clients, skip neighbour shape updates so scaffolding doesn't drop items.
-            level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (!state.is(block))
+                continue;
+            BlockEvent.BreakEvent breakEvent = new BlockEvent.BreakEvent(level, pos, state, player);
+            if (NeoForge.EVENT_BUS.post(breakEvent).isCanceled())
+                continue;
+            // Flags 2|16: notify clients, skip neighbour shape updates during batch removal so scaffolding doesn't cascade-drop.
+            if (level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
+                removed.add(pos);
+                removedSet.add(pos);
+            }
         }
-        ScaffoldingReelContents updated = contents.with(id, found.size());
+        if (removed.isEmpty())
+            return InteractionResult.FAIL;
+
+        for (BlockPos pos : removed) {
+            level.updateNeighborsAt(pos, block);
+            BlockState newState = level.getBlockState(pos);
+            for (Direction dir : Direction.values()) {
+                BlockPos neighborPos = pos.relative(dir);
+                if (removedSet.contains(neighborPos))
+                    continue;
+                BlockState neighborState = level.getBlockState(neighborPos);
+                BlockState updatedNeighbor = neighborState.updateShape(dir.getOpposite(), newState, level, neighborPos, pos);
+                Block.updateOrDestroy(neighborState, updatedNeighbor, level, neighborPos, Block.UPDATE_ALL);
+            }
+        }
+
+        ScaffoldingReelContents updated = contents.with(id, removed.size());
         setContents(reel, updated);
 
         BlockPos p = ctx.getClickedPos();
         level.playSound(null, p, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.4F, 1.7F);
         player.displayClientMessage(Component.translatable("createessentials.scaffolding_reel.collected",
-                found.size(), block.getName(), updated.count(), ScaffoldingReelContents.MAX_CAPACITY), true);
+                removed.size(), block.getName(), updated.count(), ScaffoldingReelContents.MAX_CAPACITY), true);
         return InteractionResult.CONSUME;
     }
 

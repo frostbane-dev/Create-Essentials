@@ -55,7 +55,8 @@ public class MagnetTickHandler {
             if (step.activePower()) {
                 double radius = item.getTier().pullRadius();
                 List<ItemEntity> items = player.level().getEntitiesOfClass(ItemEntity.class,
-                        player.getBoundingBox().inflate(radius), ItemPullHelper::canPullOrPickup);
+                        player.getBoundingBox().inflate(radius),
+                        entity -> ItemPullHelper.canPullOrPickup(entity, player));
 
                 if (!items.isEmpty()) {
                     List<ItemStack> filters = item.getTier().hasFilterSlots()
@@ -63,7 +64,7 @@ public class MagnetTickHandler {
                             : List.of();
 
                     for (ItemEntity itemEntity : items) {
-                        if (!ItemPullHelper.canPullOrPickup(itemEntity))
+                        if (!ItemPullHelper.canPullOrPickup(itemEntity, player))
                             continue;
                         if (!MagnetFilterHelper.matchesFilter(player.level(), filters, itemEntity.getItem(), magnet))
                             continue;

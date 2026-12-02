@@ -41,11 +41,32 @@ public final class BacktankSupport {
     }
 
     public static List<ItemStack> getBacktanks(LivingEntity entity) {
-        return BacktankUtil.getAllWithAir(entity);
+        return deduplicateByIdentity(BacktankUtil.getAllWithAir(entity));
+    }
+
+    public static List<ItemStack> deduplicateByIdentity(List<ItemStack> raw) {
+        if (raw == null || raw.isEmpty())
+            return List.of();
+        List<ItemStack> unique = new ArrayList<>(raw.size());
+        for (ItemStack candidate : raw) {
+            if (candidate == null || candidate.isEmpty())
+                continue;
+            boolean seen = false;
+            for (ItemStack existing : unique) {
+                if (existing == candidate) {
+                    seen = true;
+                    break;
+                }
+            }
+            if (!seen) {
+                unique.add(candidate);
+            }
+        }
+        return unique;
     }
 
     public static boolean hasBacktankAir(LivingEntity entity) {
-        return !BacktankUtil.getAllWithAir(entity).isEmpty();
+        return !getBacktanks(entity).isEmpty();
     }
 
     public static int totalAir(List<ItemStack> backtanks) {

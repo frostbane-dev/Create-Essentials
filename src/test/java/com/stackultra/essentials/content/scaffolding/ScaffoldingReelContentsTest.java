@@ -101,4 +101,55 @@ class ScaffoldingReelContentsTest {
         assertTrue(ScaffoldingReelContents.collect(new BlockPos(9, 9, 9), 64, blocks::contains).isEmpty());
         assertTrue(ScaffoldingReelContents.collect(BlockPos.ZERO, 0, blocks::contains).isEmpty());
     }
+
+    @Test
+    void loadFromSlotUsesSafeTakeCreditsOnlyActualExtractedAndMarksSlotChanged() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+
+        net.minecraft.world.item.ItemStack reel =
+                new net.minecraft.world.item.ItemStack(com.stackultra.essentials.registry.AllItems.SCAFFOLDING_REEL.get());
+
+        // 1. Read-only slot (mayPickup == false): safeTake returns EMPTY, reel must NOT be credited
+        net.minecraft.world.SimpleContainer readOnlyContainer = new net.minecraft.world.SimpleContainer(1);
+        readOnlyContainer.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SCAFFOLDING, 16));
+        boolean[] readOnlyChanged = {false};
+        net.minecraft.world.inventory.Slot readOnlySlot = new net.minecraft.world.inventory.Slot(readOnlyContainer, 0, 0, 0) {
+            @Override
+            public boolean mayPickup(net.minecraft.world.entity.player.Player player) {
+                return false;
+            }
+
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                readOnlyChanged[0] = true;
+            }
+        };
+        assertEquals(0, ScaffoldingReelItem.loadFromSlot(reel, readOnlySlot, null));
+        assertEquals(0, ScaffoldingReelItem.getContents(reel).count());
+        assertEquals(16, readOnlySlot.getItem().getCount());
+        assertFalse(readOnlyChanged[0]);
+
+        // 2. Partial-take slot (returns only 5 even when 16 requested): reel must credit only 5 and call setChanged
+        net.minecraft.world.SimpleContainer partialContainer = new net.minecraft.world.SimpleContainer(1);
+        partialContainer.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SCAFFOLDING, 16));
+        boolean[] partialChanged = {false};
+        net.minecraft.world.inventory.Slot partialSlot = new net.minecraft.world.inventory.Slot(partialContainer, 0, 0, 0) {
+            @Override
+            public net.minecraft.world.item.ItemStack remove(int amount) {
+                return super.remove(Math.min(5, amount));
+            }
+
+            @Override
+            public void setChanged() {
+                super.setChanged();
+                partialChanged[0] = true;
+            }
+        };
+        assertEquals(5, ScaffoldingReelItem.loadFromSlot(reel, partialSlot, null));
+        assertEquals(5, ScaffoldingReelItem.getContents(reel).count());
+        assertEquals(11, partialSlot.getItem().getCount());
+        assertTrue(partialChanged[0], "loadFromSlot must call slot.setChanged() after extraction");
+    }
 }

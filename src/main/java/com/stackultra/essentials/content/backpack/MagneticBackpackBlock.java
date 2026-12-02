@@ -134,7 +134,7 @@ public class MagneticBackpackBlock extends KineticBlock implements IBE<MagneticB
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
         if (player.isShiftKeyDown()) {
-            return pickupPlacedBackpack(level, pos, player);
+            return pickupPlacedBackpack(state, level, pos, player);
         }
         if (level.isClientSide)
             return InteractionResult.SUCCESS;
@@ -152,7 +152,10 @@ public class MagneticBackpackBlock extends KineticBlock implements IBE<MagneticB
         if (player.isShiftKeyDown()) {
             if (!stack.isEmpty())
                 return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-            return pickupPlacedBackpack(level, pos, player).consumesAction()
+            InteractionResult result = pickupPlacedBackpack(state, level, pos, player);
+            if (result == InteractionResult.FAIL)
+                return ItemInteractionResult.FAIL;
+            return result.consumesAction()
                     ? ItemInteractionResult.sidedSuccess(level.isClientSide)
                     : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -165,11 +168,16 @@ public class MagneticBackpackBlock extends KineticBlock implements IBE<MagneticB
         return ItemInteractionResult.SUCCESS;
     }
 
-    private InteractionResult pickupPlacedBackpack(Level level, BlockPos pos, Player player) {
-        if (!player.mayBuild())
+    private InteractionResult pickupPlacedBackpack(BlockState state, Level level, BlockPos pos, Player player) {
+        if (!player.mayBuild() || !level.mayInteract(player, pos))
             return InteractionResult.PASS;
         if (level.isClientSide)
             return InteractionResult.SUCCESS;
+
+        net.neoforged.neoforge.event.level.BlockEvent.BreakEvent breakEvent =
+                new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, pos, state, player);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(breakEvent).isCanceled())
+            return InteractionResult.FAIL;
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
         ItemStack drop = new ItemStack(AllItems.MAGNETIC_BACKPACK.get());

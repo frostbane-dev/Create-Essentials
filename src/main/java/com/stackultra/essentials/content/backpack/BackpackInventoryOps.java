@@ -524,8 +524,22 @@ public final class BackpackInventoryOps {
     private static void setSwapTarget(Player player, int button, boolean isOffhand, ItemStack stack) {
         if (isOffhand) {
             player.setItemInHand(InteractionHand.OFF_HAND, stack);
+            syncOffhandSlot(player);
         } else {
             player.getInventory().setItem(button, stack);
+        }
+    }
+
+    public static void syncOffhandSlot(Player player) {
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            serverPlayer.inventoryMenu.broadcastChanges();
+            if (serverPlayer.connection != null) {
+                serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
+                        serverPlayer.inventoryMenu.containerId,
+                        serverPlayer.inventoryMenu.incrementStateId(),
+                        net.minecraft.world.inventory.InventoryMenu.SHIELD_SLOT,
+                        serverPlayer.getOffhandItem().copy()));
+            }
         }
     }
 

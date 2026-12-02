@@ -143,7 +143,10 @@ public class MechanicalBackpackBlock extends Block implements EntityBlock, IWren
         if (player.isShiftKeyDown()) {
             if (!stack.isEmpty())
                 return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
-            return pickupPlacedBackpack(state, level, pos, player).consumesAction()
+            InteractionResult result = pickupPlacedBackpack(state, level, pos, player);
+            if (result == InteractionResult.FAIL)
+                return ItemInteractionResult.FAIL;
+            return result.consumesAction()
                     ? ItemInteractionResult.sidedSuccess(level.isClientSide)
                     : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -157,10 +160,15 @@ public class MechanicalBackpackBlock extends Block implements EntityBlock, IWren
     }
 
     private InteractionResult pickupPlacedBackpack(BlockState state, Level level, BlockPos pos, Player player) {
-        if (!player.mayBuild())
+        if (!player.mayBuild() || !level.mayInteract(player, pos))
             return InteractionResult.PASS;
         if (level.isClientSide)
             return InteractionResult.SUCCESS;
+
+        net.neoforged.neoforge.event.level.BlockEvent.BreakEvent breakEvent =
+                new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, pos, state, player);
+        if (net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(breakEvent).isCanceled())
+            return InteractionResult.FAIL;
 
         BlockEntity blockEntity = level.getBlockEntity(pos);
         ItemStack drop = new ItemStack(dropItem(state, blockEntity));

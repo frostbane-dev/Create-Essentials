@@ -157,7 +157,17 @@ public class MechanicalBackpackBlockEntity extends BlockEntity implements MenuPr
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = super.getUpdateTag(registries);
-        saveAdditional(tag, registries);
+        tag.putBoolean("Netherite", netherite);
+        tag.putString("SortMode", sortMode.getSerializedName());
+        tag.putBoolean("Restock", restockEnabled);
+        preservedComponents.writeToTag(tag, registries);
+        return tag;
+    }
+
+    public CompoundTag buildMenuTag(HolderLookup.Provider registries) {
+        CompoundTag tag = getUpdateTag(registries);
+        tag.put("Inventory", inventory.serializeNBT(registries));
+        tag.put("Toolbox", toolboxInventory.serializeNBT(registries));
         return tag;
     }
 
@@ -169,7 +179,7 @@ public class MechanicalBackpackBlockEntity extends BlockEntity implements MenuPr
     public void sendToMenu(RegistryFriendlyByteBuf buf) {
         buf.writeBoolean(true);
         buf.writeBlockPos(getBlockPos());
-        buf.writeNbt(getUpdateTag(buf.registryAccess()));
+        buf.writeNbt(buildMenuTag(buf.registryAccess()));
     }
 
     public void readClient(CompoundTag tag, HolderLookup.Provider registries) {

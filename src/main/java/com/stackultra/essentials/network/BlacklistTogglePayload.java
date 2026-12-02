@@ -37,13 +37,13 @@ public record BlacklistTogglePayload(BlockPos pos, boolean toggleEquippedFirst) 
 
     public static void handle(BlacklistTogglePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player))
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive())
+                return;
+            if (!player.containerMenu.stillValid(player))
                 return;
 
             if (payload.toggleEquippedFirst()) {
                 // Strictly bound to an open, valid item GUI; never fall through if the GUI closed mid-flight
-                if (!player.containerMenu.stillValid(player))
-                    return;
                 if (player.containerMenu instanceof MagneticBackpackMenu openBackpack
                         && !openBackpack.isBlockEntityContext()
                         && !openBackpack.getBackpackStack().isEmpty()) {
@@ -54,7 +54,9 @@ public record BlacklistTogglePayload(BlockPos pos, boolean toggleEquippedFirst) 
                 }
                 if (player.containerMenu instanceof RotationalMagnetMenu openMagnet
                         && !openMagnet.isBlockEntityContext()
-                        && !openMagnet.getMagnetStack().isEmpty()) {
+                        && !openMagnet.getMagnetStack().isEmpty()
+                        && openMagnet.getMagnetStack().getItem() instanceof com.stackultra.essentials.content.magnet.RotationalMagnetItem magnetItem
+                        && magnetItem.getTier().hasFilterSlots()) {
                     ItemStack stack = openMagnet.getMagnetStack();
                     toggle(stack);
                     MagnetEquipment.syncMagnet(player, stack);
@@ -64,12 +66,19 @@ public record BlacklistTogglePayload(BlockPos pos, boolean toggleEquippedFirst) 
 
             if (player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > 64.0D)
                 return;
-            if (player.level().getBlockEntity(payload.pos()) instanceof MagneticBackpackBlockEntity backpack
-                    && !backpack.isRemoved()) {
-                backpack.toggleBlacklist();
-            } else if (player.level().getBlockEntity(payload.pos()) instanceof RotationalMagnetBlockEntity magnet
-                    && !magnet.isRemoved()) {
-                magnet.toggleBlacklist();
+            if (player.containerMenu instanceof MagneticBackpackMenu openBackpack
+                    && openBackpack.isBlockEntityContext()
+                    && openBackpack.getBlockEntity() != null
+                    && openBackpack.getBlockEntity().getBlockPos().equals(payload.pos())
+                    && !openBackpack.getBlockEntity().isRemoved()) {
+                openBackpack.getBlockEntity().toggleBlacklist();
+            } else if (player.containerMenu instanceof RotationalMagnetMenu openMagnet
+                    && openMagnet.isBlockEntityContext()
+                    && openMagnet.getBlockEntity() != null
+                    && openMagnet.getBlockEntity().getBlockPos().equals(payload.pos())
+                    && !openMagnet.getBlockEntity().isRemoved()
+                    && openMagnet.getBlockEntity().getTier().hasFilterSlots()) {
+                openMagnet.getBlockEntity().toggleBlacklist();
             }
         });
     }

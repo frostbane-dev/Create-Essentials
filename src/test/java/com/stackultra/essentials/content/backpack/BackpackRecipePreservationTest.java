@@ -203,4 +203,38 @@ class BackpackRecipePreservationTest {
 
         assertTrue(magnet.hasFoil(), "Disabled enchanted magnet must keep enchantment glint");
     }
+
+    @Test
+    void precisionMagnetRecipePreservesEnchantmentsAndCustomName() {
+        Holder<Enchantment> capacity = enchantmentHolder(AllEnchantments.CAPACITY);
+        Holder<Enchantment> unbreaking = enchantmentHolder(Enchantments.UNBREAKING);
+
+        ShapedRecipePattern pattern = ShapedRecipePattern.of(
+                Map.of('M', Ingredient.of(AllItems.ROTATIONAL_MAGNET.get())),
+                List.of("M")
+        );
+        ItemStack resultTemplate = new ItemStack(AllItems.PRECISION_MAGNET.get());
+        resultTemplate.set(AllDataComponents.CHARGE, 0);
+        com.stackultra.essentials.content.magnet.PrecisionMagnetRecipe recipe =
+                new com.stackultra.essentials.content.magnet.PrecisionMagnetRecipe(
+                        "", CraftingBookCategory.MISC, pattern, resultTemplate, true);
+
+        ItemStack rotationalMagnet = new ItemStack(AllItems.ROTATIONAL_MAGNET.get());
+        rotationalMagnet.set(DataComponents.CUSTOM_NAME, Component.literal("Mega Magnet"));
+        ItemEnchantments.Mutable enchants = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+        enchants.set(capacity, 3);
+        enchants.set(unbreaking, 2);
+        rotationalMagnet.set(DataComponents.ENCHANTMENTS, enchants.toImmutable());
+
+        CraftingInput input = CraftingInput.of(1, 1, List.of(rotationalMagnet));
+        ItemStack output = recipe.assemble(input, registries());
+
+        assertEquals(AllItems.PRECISION_MAGNET.get(), output.getItem());
+        assertTrue(output.has(DataComponents.CUSTOM_NAME), "PrecisionMagnetRecipe must preserve CUSTOM_NAME");
+        assertEquals("Mega Magnet", output.getHoverName().getString());
+        assertEquals(3, output.getTagEnchantments().getLevel(capacity), "PrecisionMagnetRecipe must preserve Capacity");
+        assertEquals(2, output.getTagEnchantments().getLevel(unbreaking), "PrecisionMagnetRecipe must preserve Unbreaking");
+        assertEquals(0, output.getOrDefault(AllDataComponents.CHARGE, -1));
+        assertEquals(com.simibubi.create.AllRecipeTypes.MECHANICAL_CRAFTING.getType(), recipe.getType());
+    }
 }

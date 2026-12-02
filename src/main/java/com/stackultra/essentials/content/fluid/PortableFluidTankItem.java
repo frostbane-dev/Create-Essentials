@@ -231,6 +231,9 @@ public class PortableFluidTankItem extends Item {
             if (drained.isEmpty())
                 return FluidStack.EMPTY;
             int filled = tankHandler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+            if (filled < drained.getAmount()) {
+                target.fill(drained.copyWithAmount(drained.getAmount() - filled), IFluidHandler.FluidAction.EXECUTE);
+            }
             return filled > 0 ? drained.copyWithAmount(filled) : FluidStack.EMPTY;
         }
 
@@ -245,6 +248,9 @@ public class PortableFluidTankItem extends Item {
         if (drained.isEmpty())
             return FluidStack.EMPTY;
         int filled = tankHandler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+        if (filled < drained.getAmount()) {
+            target.fill(drained.copyWithAmount(drained.getAmount() - filled), IFluidHandler.FluidAction.EXECUTE);
+        }
         return filled > 0 ? drained.copyWithAmount(filled) : FluidStack.EMPTY;
     }
 
@@ -463,9 +469,20 @@ public class PortableFluidTankItem extends Item {
         if (pickedFluid.isEmpty())
             pickedFluid = candidate;
 
-        int filled = handler.fill(pickedFluid.copyWithAmount(TRANSFER_AMOUNT), IFluidHandler.FluidAction.EXECUTE);
-        if (filled <= 0)
+        FluidStack toInsert = pickedFluid.copyWithAmount(TRANSFER_AMOUNT);
+        if (handler.fill(toInsert, IFluidHandler.FluidAction.SIMULATE) < TRANSFER_AMOUNT) {
+            level.setBlock(pos, blockState, 11);
             return InteractionResultHolder.fail(stack);
+        }
+
+        int filled = handler.fill(toInsert, IFluidHandler.FluidAction.EXECUTE);
+        if (filled < TRANSFER_AMOUNT) {
+            if (filled > 0) {
+                handler.drain(pickedFluid.copyWithAmount(filled), IFluidHandler.FluidAction.EXECUTE);
+            }
+            level.setBlock(pos, blockState, 11);
+            return InteractionResultHolder.fail(stack);
+        }
 
         ItemStack updated = handler.getContainer();
         syncHandStack(player, hand, updated);
@@ -622,16 +639,23 @@ public class PortableFluidTankItem extends Item {
         boolean cauldronFullWater = state.is(Blocks.WATER_CAULDRON)
                 && state.getValue(LayeredCauldronBlock.LEVEL) == LayeredCauldronBlock.MAX_FILL_LEVEL;
         boolean cauldronFullLava = state.is(Blocks.LAVA_CAULDRON);
-        boolean shouldExtract = sneaking || (stored.isEmpty() && (cauldronFullWater || cauldronFullLava));
+        FluidStack cauldronFluid = FluidStack.EMPTY;
+        if (cauldronFullWater) {
+            cauldronFluid = new FluidStack(Fluids.WATER, TRANSFER_AMOUNT);
+        } else if (cauldronFullLava) {
+            cauldronFluid = new FluidStack(Fluids.LAVA, TRANSFER_AMOUNT);
+        }
+
+        boolean matchingFullCauldron = !stored.isEmpty()
+                && !cauldronFluid.isEmpty()
+                && FluidStack.isSameFluidSameComponents(stored, cauldronFluid)
+                && getRemainingCapacity(stack) >= TRANSFER_AMOUNT;
+        boolean shouldExtract = sneaking
+                || (stored.isEmpty() && !cauldronFluid.isEmpty())
+                || matchingFullCauldron;
 
         if (shouldExtract) {
             // Drain full cauldron into tank
-            FluidStack cauldronFluid = FluidStack.EMPTY;
-            if (cauldronFullWater) {
-                cauldronFluid = new FluidStack(Fluids.WATER, TRANSFER_AMOUNT);
-            } else if (cauldronFullLava) {
-                cauldronFluid = new FluidStack(Fluids.LAVA, TRANSFER_AMOUNT);
-            }
             if (cauldronFluid.isEmpty()) {
                 player.displayClientMessage(
                         Component.translatable("createessentials.portable_fluid_tank.target_empty")
@@ -652,7 +676,13 @@ public class PortableFluidTankItem extends Item {
                 return InteractionResult.CONSUME;
             }
 
-            handler.fill(cauldronFluid, IFluidHandler.FluidAction.EXECUTE);
+            int filled = handler.fill(cauldronFluid, IFluidHandler.FluidAction.EXECUTE);
+            if (filled < TRANSFER_AMOUNT) {
+                if (filled > 0) {
+                    handler.drain(cauldronFluid.copyWithAmount(filled), IFluidHandler.FluidAction.EXECUTE);
+                }
+                return InteractionResult.FAIL;
+            }
             ItemStack updated = handler.getContainer();
             syncHandStack(player, hand, updated);
             level.setBlockAndUpdate(pos, Blocks.CAULDRON.defaultBlockState());
@@ -667,6 +697,39 @@ public class PortableFluidTankItem extends Item {
             sendEmptyStatus(player);
             return InteractionResult.CONSUME;
         }
+
+        boolean isWater = stored.getFluid().isSame(Fluids.WATER);
+        boolean isLava = stored.getFluid().isSame(Fluids.LAVA);
+        if (!isWater && !isLava) {
+            return InteractionResult.FAIL;
+        }
+
+        BlockState filledState = null;
+        if (isWater
+                && (state.is(Blocks.CAULDRON)
+                || (state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) < LayeredCauldronBlock.MAX_FILL_LEVEL))) {
+            filledState = Blocks.WATER_CAULDRON.defaultBlockState()
+                    .setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MAX_FILL_LEVEL);
+        } else if (isLava && state.is(Blocks.CAULDRON)) {
+            filledState = Blocks.LAVA_CAULDRON.defaultBlockState();
+        }
+
+        if (filledState == null) {
+            boolean sameFluidFull = (isWater && cauldronFullWater) || (isLava && cauldronFullLava);
+            if (sameFluidFull) {
+                player.displayClientMessage(
+                        Component.translatable("createessentials.portable_fluid_tank.target_full")
+                                .withStyle(ChatFormatting.GRAY),
+                        true);
+            } else {
+                player.displayClientMessage(
+                        Component.translatable("createessentials.portable_fluid_tank.mismatch",
+                                stored.getHoverName()).withStyle(ChatFormatting.RED),
+                        true);
+            }
+            return InteractionResult.CONSUME;
+        }
+
         if (stored.getAmount() < TRANSFER_AMOUNT) {
             player.displayClientMessage(
                     Component.translatable("createessentials.portable_fluid_tank.not_enough",
@@ -675,26 +738,14 @@ public class PortableFluidTankItem extends Item {
             return InteractionResult.CONSUME;
         }
 
-        BlockState filledState = null;
-        if (stored.getFluid().isSame(Fluids.WATER)
-                && (state.is(Blocks.CAULDRON)
-                || (state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) < LayeredCauldronBlock.MAX_FILL_LEVEL))) {
-            filledState = Blocks.WATER_CAULDRON.defaultBlockState()
-                    .setValue(LayeredCauldronBlock.LEVEL, LayeredCauldronBlock.MAX_FILL_LEVEL);
-        } else if (stored.getFluid().isSame(Fluids.LAVA) && state.is(Blocks.CAULDRON)) {
-            filledState = Blocks.LAVA_CAULDRON.defaultBlockState();
-        }
-
-        if (filledState == null) {
-            player.displayClientMessage(
-                    Component.translatable("createessentials.portable_fluid_tank.target_full")
-                            .withStyle(ChatFormatting.GRAY),
-                    true);
-            return InteractionResult.CONSUME;
-        }
-
         if (!player.getAbilities().instabuild) {
-            handler.drain(TRANSFER_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+            FluidStack drained = handler.drain(TRANSFER_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+            if (drained.getAmount() != TRANSFER_AMOUNT) {
+                if (!drained.isEmpty()) {
+                    handler.fill(drained, IFluidHandler.FluidAction.EXECUTE);
+                }
+                return InteractionResult.FAIL;
+            }
             syncHandStack(player, hand, handler.getContainer());
         }
         level.setBlockAndUpdate(pos, filledState);
@@ -778,9 +829,7 @@ public class PortableFluidTankItem extends Item {
 
         int clientTint = clientColorResolver.applyAsInt(stack);
         if (clientTint != -1) {
-            int rgb = clientTint & 0xFFFFFF;
-            if (rgb != 0xFFFFFF && rgb != 0x000000)
-                return rgb;
+            return clientTint & 0xFFFFFF;
         }
 
         Fluid fluid = stack.getFluid();

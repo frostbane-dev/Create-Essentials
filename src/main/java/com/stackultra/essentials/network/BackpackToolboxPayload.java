@@ -65,7 +65,7 @@ public record BackpackToolboxPayload(int actionId, int compartment, int hotbarSl
 
     public static void handle(BackpackToolboxPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player))
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive())
                 return;
 
             Action action = Action.fromId(payload.actionId());
@@ -74,11 +74,17 @@ public record BackpackToolboxPayload(int actionId, int compartment, int hotbarSl
 
             switch (action) {
                 case EQUIP_COMPARTMENT -> {
+                    if (!PortableToolboxHandler.canPerformHotbarAction(player, payload.hotbarSlot()))
+                        return;
                     if (payload.compartment() < 0 || payload.compartment() >= PortableToolboxInventory.COMPARTMENTS)
                         return;
                     PortableToolboxHandler.equipFromCompartment(player, payload.compartment(), payload.hotbarSlot());
                 }
-                case RETURN_HELD -> PortableToolboxHandler.returnHeldToToolbox(player, payload.hotbarSlot());
+                case RETURN_HELD -> {
+                    if (!PortableToolboxHandler.canPerformHotbarAction(player, payload.hotbarSlot()))
+                        return;
+                    PortableToolboxHandler.returnHeldToToolbox(player, payload.hotbarSlot());
+                }
                 case TOGGLE_RESTOCK -> {
                     if (!(player.containerMenu instanceof IBackpackMenu menu))
                         return;

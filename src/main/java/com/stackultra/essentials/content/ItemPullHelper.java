@@ -5,6 +5,9 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
+import javax.annotation.Nullable;
+import java.util.UUID;
+
 public final class ItemPullHelper {
 
     private static final double HOLD_DISTANCE_SQ = 0.04D;
@@ -26,9 +29,25 @@ public final class ItemPullHelper {
      * Demagnetizing Rod field.
      */
     public static boolean canPullOrPickup(ItemEntity itemEntity) {
-        return itemEntity != null
-                && isPickable(itemEntity.isAlive(), itemEntity.hasPickUpDelay(), itemEntity.getItem().isEmpty())
-                && !DemagnetizingFieldTracker.isProtected(itemEntity);
+        return canPullOrPickup(itemEntity, null);
+    }
+
+    /**
+     * Same as {@link #canPullOrPickup(ItemEntity)}, additionally rejecting entities whose
+     * {@link ItemEntity#getTarget()} UUID is non-null and not equal to {@code player.getUUID()}.
+     */
+    public static boolean canPullOrPickup(ItemEntity itemEntity, @Nullable Player player) {
+        if (itemEntity == null)
+            return false;
+        if (!isPickable(itemEntity.isAlive(), itemEntity.hasPickUpDelay(), itemEntity.getItem().isEmpty()))
+            return false;
+        if (player != null && !isAllowedTarget(itemEntity.getTarget(), player.getUUID()))
+            return false;
+        return !DemagnetizingFieldTracker.isProtected(itemEntity);
+    }
+
+    public static boolean isAllowedTarget(@Nullable UUID entityTarget, @Nullable UUID playerId) {
+        return entityTarget == null || entityTarget.equals(playerId);
     }
 
     public static boolean isPickable(boolean alive, boolean hasPickUpDelay, boolean stackEmpty) {

@@ -66,7 +66,7 @@ public class AllPackets {
 
     private static void handleToggle(RotationalMagnetTogglePayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player))
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive())
                 return;
 
             if (payload.toggleEquippedFirst()) {
@@ -168,7 +168,7 @@ public class AllPackets {
 
     private static void handleOpenMagnet(OpenMagnetPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player))
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive())
                 return;
 
             ItemStack magnet = MagnetEquipment.findTargetPrecisionMagnet(player);
@@ -193,7 +193,7 @@ public class AllPackets {
 
     private static void handleOpenBackpack(OpenBackpackPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player))
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive())
                 return;
 
             // Unify backpack targeting with PortableToolboxHandler (Curios -> Chest -> Main -> Off -> Inv)

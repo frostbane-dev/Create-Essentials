@@ -63,7 +63,7 @@ public record BackpackActionPayload(int actionId, int sortModeId) implements Cus
 
     public static void handle(BackpackActionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player))
+            if (!(context.player() instanceof ServerPlayer player) || player.isSpectator() || !player.isAlive())
                 return;
             if (!(player.containerMenu instanceof IBackpackMenu menu))
                 return;

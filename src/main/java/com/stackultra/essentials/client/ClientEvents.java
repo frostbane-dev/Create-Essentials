@@ -66,9 +66,13 @@ public class ClientEvents {
             Minecraft minecraft = Minecraft.getInstance();
             return minecraft.player != null && GogglesHelper.isWearingGoggles(minecraft.player);
         });
-        com.stackultra.essentials.content.fluid.PortableFluidTankItem.registerClientColorResolver(fluid ->
-                net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid())
-                        .getTintColor(fluid));
+        com.stackultra.essentials.content.fluid.PortableFluidTankItem.registerClientColorResolver(fluid -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || !mc.isSameThread())
+                return -1;
+            return net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid())
+                    .getTintColor(fluid);
+        });
     }
 
     public static void registerConfigScreen(ModContainer modContainer) {
@@ -241,7 +245,8 @@ public class ClientEvents {
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
         while (TOGGLE_ROTATIONAL_MAGNET.consumeClick()) {
-            if (minecraft.player == null || minecraft.level == null || minecraft.screen != null)
+            if (minecraft.player == null || minecraft.level == null || minecraft.screen != null
+                    || minecraft.player.isSpectator() || !minecraft.player.isAlive())
                 continue;
             BlockPos target = minecraft.hitResult instanceof BlockHitResult hitResult
                     ? hitResult.getBlockPos()
@@ -249,12 +254,14 @@ public class ClientEvents {
             PacketDistributor.sendToServer(RotationalMagnetTogglePayload.forKeybind(target));
         }
         while (OPEN_ROTATIONAL_MAGNET.consumeClick()) {
-            if (minecraft.player == null || minecraft.level == null || minecraft.screen != null)
+            if (minecraft.player == null || minecraft.level == null || minecraft.screen != null
+                    || minecraft.player.isSpectator() || !minecraft.player.isAlive())
                 continue;
             PacketDistributor.sendToServer(new OpenMagnetPayload());
         }
         while (OPEN_BACKPACK.consumeClick()) {
-            if (minecraft.player == null || minecraft.level == null || minecraft.screen != null)
+            if (minecraft.player == null || minecraft.level == null || minecraft.screen != null
+                    || minecraft.player.isSpectator() || !minecraft.player.isAlive())
                 continue;
             PacketDistributor.sendToServer(new OpenBackpackPayload());
         }
@@ -265,7 +272,8 @@ public class ClientEvents {
         if (event.getAction() != GLFW.GLFW_PRESS)
             return;
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null)
+        if (minecraft.player == null || minecraft.level == null || minecraft.screen != null
+                || minecraft.player.isSpectator() || !minecraft.player.isAlive())
             return;
         if (minecraft.gameMode == null || minecraft.gameMode.getPlayerMode() == GameType.SPECTATOR)
             return;

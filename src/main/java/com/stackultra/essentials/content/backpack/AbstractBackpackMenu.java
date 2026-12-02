@@ -396,6 +396,9 @@ public abstract class AbstractBackpackMenu extends AbstractContainerMenu impleme
                         getPlayerSlotStart(), this.slots.size(),
                         backpackStack.isEmpty() ? null : backpackStack)) {
                     syncBacking(player);
+                    if (clickType == ClickType.SWAP && dragType == Inventory.SLOT_OFFHAND) {
+                        BackpackInventoryOps.syncOffhandSlot(player);
+                    }
                 }
             }
             return;
