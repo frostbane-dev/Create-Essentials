@@ -131,5 +131,6 @@
   "createessentials.portable_fluid_tank.not_enough": "Need at least %s mB to place",
   "createessentials.portable_fluid_tank.mismatch": "Tank already holds %s",
   "createessentials.portable_fluid_tank.target_full": "Target container is full",
-  "createessentials.portable_fluid_tank.target_empty": "Target container has no matching fluid"
+  "createessentials.portable_fluid_tank.target_empty": "Target container has no matching fluid",
+  "config.jade.plugin_createessentials.portable_fluid_tank": "Portable Fluid Tank"
 }
