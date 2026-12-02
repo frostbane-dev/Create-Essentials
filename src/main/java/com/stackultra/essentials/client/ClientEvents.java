@@ -66,6 +66,9 @@ public class ClientEvents {
             Minecraft minecraft = Minecraft.getInstance();
             return minecraft.player != null && GogglesHelper.isWearingGoggles(minecraft.player);
         });
+        com.stackultra.essentials.content.fluid.PortableFluidTankItem.registerClientColorResolver(fluid ->
+                net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions.of(fluid.getFluid())
+                        .getTintColor(fluid));
     }
 
     public static void registerConfigScreen(ModContainer modContainer) {

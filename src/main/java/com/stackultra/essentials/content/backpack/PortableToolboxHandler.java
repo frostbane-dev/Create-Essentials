@@ -5,12 +5,15 @@ import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.compat.curios.CuriosCompat;
 import com.stackultra.essentials.network.SyncToolboxLinksPayload;
 import com.stackultra.essentials.registry.ExtraDataComponents;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.GameRules;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -88,6 +91,8 @@ public final class PortableToolboxHandler {
         }
     }
 
+    static final String PERSISTENT_LINKS_TAG = "CreateEssentialsToolboxLinks";
+
     private static final Map<UUID, Map<Integer, ToolboxLink>> ACTIVE_LINKS = new ConcurrentHashMap<>();
     private static final Map<UUID, SyncedToolboxState> LAST_SYNCED = new ConcurrentHashMap<>();
     private static final Map<UUID, ToolboxFingerprint> LAST_FINGERPRINT = new ConcurrentHashMap<>();
@@ -98,6 +103,78 @@ public final class PortableToolboxHandler {
     static boolean isHotbarSlotLinked(UUID playerId, int hotbarSlot) {
         Map<Integer, ToolboxLink> links = ACTIVE_LINKS.get(playerId);
         return links != null && links.containsKey(hotbarSlot);
+    }
+
+    static CompoundTag serializeLinks(@Nullable Map<Integer, ToolboxLink> links, HolderLookup.Provider registries) {
+        CompoundTag root = new CompoundTag();
+        if (links == null || links.isEmpty())
+            return root;
+        for (Map.Entry<Integer, ToolboxLink> entry : links.entrySet()) {
+            int slot = entry.getKey();
+            ToolboxLink link = entry.getValue();
+            if (slot < 0 || slot >= Inventory.getSelectionSize()
+                    || link == null
+                    || link.compartment() < 0
+                    || link.compartment() >= PortableToolboxInventory.COMPARTMENTS
+                    || link.itemTemplate().isEmpty()) {
+                continue;
+            }
+            CompoundTag entryTag = new CompoundTag();
+            entryTag.putInt("Compartment", link.compartment());
+            entryTag.put("Item", link.itemTemplate().copyWithCount(1).save(registries));
+            root.put(String.valueOf(slot), entryTag);
+        }
+        return root;
+    }
+
+    static Map<Integer, ToolboxLink> deserializeLinks(@Nullable CompoundTag root, HolderLookup.Provider registries) {
+        Map<Integer, ToolboxLink> restored = new HashMap<>();
+        if (root == null || root.isEmpty())
+            return restored;
+        for (String key : root.getAllKeys()) {
+            int slot;
+            try {
+                slot = Integer.parseInt(key);
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            if (slot < 0 || slot >= Inventory.getSelectionSize())
+                continue;
+            CompoundTag entryTag = root.getCompound(key);
+            int compartment = entryTag.getInt("Compartment");
+            if (compartment < 0 || compartment >= PortableToolboxInventory.COMPARTMENTS)
+                continue;
+            ItemStack item = ItemStack.parseOptional(registries, entryTag.getCompound("Item"));
+            if (item.isEmpty())
+                continue;
+            restored.put(slot, new ToolboxLink(compartment, item.copyWithCount(1)));
+        }
+        return restored;
+    }
+
+    static void saveLinks(Player player, @Nullable Map<Integer, ToolboxLink> links) {
+        if (player == null)
+            return;
+        CompoundTag persistent = player.getPersistentData();
+        if (links == null || links.isEmpty()) {
+            persistent.remove(PERSISTENT_LINKS_TAG);
+            return;
+        }
+        CompoundTag serialized = serializeLinks(links, player.registryAccess());
+        if (serialized.isEmpty()) {
+            persistent.remove(PERSISTENT_LINKS_TAG);
+        } else {
+            persistent.put(PERSISTENT_LINKS_TAG, serialized);
+        }
+    }
+
+    static Map<Integer, ToolboxLink> loadLinks(Player player) {
+        if (player == null)
+            return new HashMap<>();
+        CompoundTag persistent = player.getPersistentData();
+        if (!persistent.contains(PERSISTENT_LINKS_TAG))
+            return new HashMap<>();
+        return deserializeLinks(persistent.getCompound(PERSISTENT_LINKS_TAG), player.registryAccess());
     }
 
     /**
@@ -186,6 +263,7 @@ public final class PortableToolboxHandler {
                 }
             }
             links.put(targetSlot, new ToolboxLink(compartment, template.copyWithCount(1)));
+            saveLinks(player, links);
             syncBackpackAndPlayer(player, backpack);
             pushToolboxState(player, backpack, toolbox, true);
             return;
@@ -225,6 +303,7 @@ public final class PortableToolboxHandler {
         } else {
             links.remove(targetSlot);
         }
+        saveLinks(player, links);
         syncBackpackAndPlayer(player, backpack);
         pushToolboxState(player, backpack, toolbox, true);
     }
@@ -238,6 +317,9 @@ public final class PortableToolboxHandler {
         ItemStack backpack = findPortableToolboxBackpack(player);
         Map<Integer, ToolboxLink> links = ACTIVE_LINKS.get(player.getUUID());
         ToolboxLink link = links != null ? links.remove(targetSlot) : null;
+        if (link != null) {
+            saveLinks(player, links);
+        }
 
         if (backpack.isEmpty()) {
             pushToolboxState(player, ItemStack.EMPTY, null, true);
@@ -284,8 +366,10 @@ public final class PortableToolboxHandler {
         ItemStack activeBackpack = findPortableToolboxBackpack(player);
         if (activeBackpack.isEmpty()) {
             Map<Integer, ToolboxLink> links = ACTIVE_LINKS.get(player.getUUID());
-            if (links != null)
+            if (links != null && !links.isEmpty()) {
                 links.clear();
+                saveLinks(player, links);
+            }
             pushToolboxState(player, ItemStack.EMPTY, null, true);
             return;
         }
@@ -296,7 +380,9 @@ public final class PortableToolboxHandler {
 
         Map<Integer, ToolboxLink> links = ACTIVE_LINKS.get(player.getUUID());
         if (links != null && !links.isEmpty()) {
-            rebindMovedLinks(links, liveToolbox);
+            if (rebindMovedLinks(links, liveToolbox)) {
+                saveLinks(player, links);
+            }
         }
         pushToolboxState(player, activeBackpack, liveToolbox, true);
     }
@@ -315,7 +401,9 @@ public final class PortableToolboxHandler {
         PortableToolboxInventory toolbox = resolveLiveToolbox(player, backpack);
         Map<Integer, ToolboxLink> links = ACTIVE_LINKS.get(player.getUUID());
         if (links != null && !links.isEmpty()) {
-            rebindMovedLinks(links, toolbox);
+            if (rebindMovedLinks(links, toolbox)) {
+                saveLinks(player, links);
+            }
         }
         pushToolboxState(player, backpack, toolbox, true);
     }
@@ -333,8 +421,10 @@ public final class PortableToolboxHandler {
         Map<Integer, ToolboxLink> links = ACTIVE_LINKS.get(uuid);
 
         if (backpack.isEmpty()) {
-            if (links != null && !links.isEmpty())
+            if (links != null && !links.isEmpty()) {
                 links.clear();
+                saveLinks(player, links);
+            }
             LAST_FINGERPRINT.remove(uuid);
             pushToolboxState(serverPlayer, ItemStack.EMPTY, null, false);
             return;
@@ -372,7 +462,7 @@ public final class PortableToolboxHandler {
         }
 
         PortableToolboxInventory toolbox = resolveLiveToolbox(player, backpack);
-        rebindMovedLinks(links, toolbox);
+        boolean linksChanged = rebindMovedLinks(links, toolbox);
 
         boolean anyItemsChanged = false;
         Iterator<Map.Entry<Integer, ToolboxLink>> it = links.entrySet().iterator();
@@ -383,12 +473,14 @@ public final class PortableToolboxHandler {
 
             if (slotKey < 0 || slotKey >= Inventory.getSelectionSize()) {
                 it.remove();
+                linksChanged = true;
                 continue;
             }
 
             ItemStack current = player.getInventory().getItem(slotKey);
             if (isExtendoGrip(current) || current == backpack) {
                 it.remove();
+                linksChanged = true;
                 continue;
             }
 
@@ -399,6 +491,7 @@ public final class PortableToolboxHandler {
             if (compFilter.isEmpty()
                     || !ItemStack.isSameItemSameComponents(compFilter, link.itemTemplate())) {
                 it.remove();
+                linksChanged = true;
                 continue;
             }
 
@@ -406,6 +499,7 @@ public final class PortableToolboxHandler {
             if (!current.isEmpty()
                     && !ItemStack.isSameItemSameComponents(current, link.itemTemplate())) {
                 it.remove();
+                linksChanged = true;
                 continue;
             }
 
@@ -432,6 +526,9 @@ public final class PortableToolboxHandler {
             anyItemsChanged = true;
         }
 
+        if (linksChanged) {
+            saveLinks(player, links);
+        }
         if (anyItemsChanged) {
             syncBackpackAndPlayer(serverPlayer, backpack);
         }
@@ -492,8 +589,11 @@ public final class PortableToolboxHandler {
     /**
      * Re-binds active hotbar links if the player moved or sorted items between compartments
      * (e.g. moving 256 items from slot 0 to slot 4), preventing stale compartment references.
+     *
+     * @return {@code true} if any link was rebound or removed
      */
-    static void rebindMovedLinks(Map<Integer, ToolboxLink> links, PortableToolboxInventory toolbox) {
+    static boolean rebindMovedLinks(Map<Integer, ToolboxLink> links, PortableToolboxInventory toolbox) {
+        boolean changed = false;
         Iterator<Map.Entry<Integer, ToolboxLink>> it = links.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, ToolboxLink> entry = it.next();
@@ -511,6 +611,7 @@ public final class PortableToolboxHandler {
                     int populated = findPopulatedCompartment(toolbox, link.itemTemplate());
                     if (populated >= 0 && populated != comp) {
                         entry.setValue(new ToolboxLink(populated, link.itemTemplate()));
+                        changed = true;
                     }
                 }
                 continue;
@@ -523,10 +624,13 @@ public final class PortableToolboxHandler {
             }
             if (relocated >= 0) {
                 entry.setValue(new ToolboxLink(relocated, link.itemTemplate()));
+                changed = true;
             } else {
                 it.remove();
+                changed = true;
             }
         }
+        return changed;
     }
 
     private static int findPopulatedCompartment(PortableToolboxInventory toolbox, ItemStack template) {
@@ -540,25 +644,86 @@ public final class PortableToolboxHandler {
         return -1;
     }
 
+    private static void restorePersistedLinks(ServerPlayer player, ItemStack backpack, @Nullable PortableToolboxInventory toolbox) {
+        UUID uuid = player.getUUID();
+        if (backpack.isEmpty() || toolbox == null) {
+            ACTIVE_LINKS.remove(uuid);
+            return;
+        }
+        Map<Integer, ToolboxLink> restored = loadLinks(player);
+        if (restored.isEmpty()) {
+            ACTIVE_LINKS.remove(uuid);
+            return;
+        }
+        rebindMovedLinks(restored, toolbox);
+        Iterator<Map.Entry<Integer, ToolboxLink>> it = restored.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, ToolboxLink> entry = it.next();
+            int slotKey = entry.getKey();
+            ToolboxLink link = entry.getValue();
+            if (slotKey < 0 || slotKey >= Inventory.getSelectionSize()) {
+                it.remove();
+                continue;
+            }
+            ItemStack current = player.getInventory().getItem(slotKey);
+            if (isExtendoGrip(current) || current == backpack) {
+                it.remove();
+                continue;
+            }
+            ItemStack compFilter = toolbox.getFilter(link.compartment());
+            if (compFilter.isEmpty()
+                    || !ItemStack.isSameItemSameComponents(compFilter, link.itemTemplate())
+                    || (!current.isEmpty() && !ItemStack.isSameItemSameComponents(current, link.itemTemplate()))) {
+                it.remove();
+            }
+        }
+        if (restored.isEmpty()) {
+            ACTIVE_LINKS.remove(uuid);
+        } else {
+            ACTIVE_LINKS.put(uuid, restored);
+        }
+        saveLinks(player, restored);
+    }
+
     @SubscribeEvent
     public static void onPlayerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer serverPlayer) {
             UUID uuid = serverPlayer.getUUID();
-            ACTIVE_LINKS.remove(uuid);
             LAST_SYNCED.remove(uuid);
             LAST_FINGERPRINT.remove(uuid);
             ItemStack backpack = findPortableToolboxBackpack(serverPlayer);
             PortableToolboxInventory toolbox = backpack.isEmpty() ? null : resolveLiveToolbox(serverPlayer, backpack);
+            restorePersistedLinks(serverPlayer, backpack, toolbox);
             pushToolboxState(serverPlayer, backpack, toolbox, true);
         }
     }
 
     @SubscribeEvent
     public static void onPlayerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID uuid = event.getEntity().getUUID();
-        ACTIVE_LINKS.remove(uuid);
+        Player player = event.getEntity();
+        UUID uuid = player.getUUID();
+        Map<Integer, ToolboxLink> links = ACTIVE_LINKS.remove(uuid);
+        if (links != null) {
+            saveLinks(player, links);
+        }
         LAST_SYNCED.remove(uuid);
         LAST_FINGERPRINT.remove(uuid);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerClone(PlayerEvent.Clone event) {
+        Player original = event.getOriginal();
+        Player clone = event.getEntity();
+        if (clone.level().isClientSide())
+            return;
+        boolean keepLinks = !event.isWasDeath()
+                || clone.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY);
+        if (keepLinks && original.getPersistentData().contains(PERSISTENT_LINKS_TAG)) {
+            clone.getPersistentData().put(PERSISTENT_LINKS_TAG,
+                    original.getPersistentData().getCompound(PERSISTENT_LINKS_TAG).copy());
+        } else {
+            clone.getPersistentData().remove(PERSISTENT_LINKS_TAG);
+        }
     }
 
     @SubscribeEvent
@@ -569,10 +734,12 @@ public final class PortableToolboxHandler {
             ItemStack backpack = findPortableToolboxBackpack(serverPlayer);
             if (backpack.isEmpty()) {
                 ACTIVE_LINKS.remove(uuid);
+                saveLinks(serverPlayer, null);
                 pushToolboxState(serverPlayer, ItemStack.EMPTY, null, true);
                 return;
             }
             PortableToolboxInventory toolbox = resolveLiveToolbox(serverPlayer, backpack);
+            restorePersistedLinks(serverPlayer, backpack, toolbox);
             pushToolboxState(serverPlayer, backpack, toolbox, true);
         }
     }

@@ -4,6 +4,7 @@ import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.content.backpack.MagneticBackpackItem;
 import com.stackultra.essentials.content.backpack.MechanicalBackpackItem;
 import com.stackultra.essentials.content.backpack.NetheriteBackpackItem;
+import com.stackultra.essentials.content.fluid.PortableFluidTankItem;
 import com.stackultra.essentials.content.magnet.MagnetTier;
 import com.stackultra.essentials.content.scaffolding.ScaffoldingReelContents;
 import com.stackultra.essentials.content.scaffolding.ScaffoldingReelItem;
@@ -68,6 +69,10 @@ public class AllItems {
 
     public static final DeferredItem<BrassTapeMeasureItem> BRASS_TAPE_MEASURE =
             ITEMS.register("brass_tape_measure", () -> new BrassTapeMeasureItem(
+                    new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<PortableFluidTankItem> PORTABLE_FLUID_TANK =
+            ITEMS.register("portable_fluid_tank", () -> new PortableFluidTankItem(
                     new Item.Properties().stacksTo(1)));
 
     public static final DeferredItem<BlockItem> DEMAGNETIZING_ROD =

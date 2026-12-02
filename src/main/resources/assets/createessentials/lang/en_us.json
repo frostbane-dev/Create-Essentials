@@ -114,5 +114,22 @@
   "createessentials.demagnetizing_rod.status_unpowered": "Unpowered",
   "createessentials.demagnetizing_rod.status_speed_too_low": "Speed Too Low",
   "createessentials.demagnetizing_rod.radius_info": "Radius: %s blocks (%s\u00D7%s\u00D7%s)",
-  "createessentials.backpack.colored": "%s %s"
+  "createessentials.backpack.colored": "%s %s",
+  "item.createessentials.portable_fluid_tank": "Portable Fluid Tank",
+  "item.createessentials.portable_fluid_tank.tooltip.summary": "A compact copper tank that stores up to _8,000 mB_ (8 buckets) of a single _fluid_.",
+  "item.createessentials.portable_fluid_tank.tooltip.condition1": "When Right-Clicked",
+  "item.createessentials.portable_fluid_tank.tooltip.behaviour1": "Pours up to _1,000 mB_ into a fluid container or cauldron, or absorbs a _fluid source block_.",
+  "item.createessentials.portable_fluid_tank.tooltip.condition2": "When Sneak + Right-Clicked on Container",
+  "item.createessentials.portable_fluid_tank.tooltip.behaviour2": "Extracts up to _1,000 mB_ of matching fluid from a tank, machine, or cauldron.",
+  "item.createessentials.portable_fluid_tank.tooltip.condition3": "When Sneak + Right-Clicked on Block",
+  "item.createessentials.portable_fluid_tank.tooltip.behaviour3": "Safely places _1,000 mB_ of the stored fluid into the world.",
+  "createessentials.portable_fluid_tank.tooltip.empty": "Empty (%s / %s mB)",
+  "createessentials.portable_fluid_tank.tooltip.stored": "%s: %s / %s mB",
+  "createessentials.portable_fluid_tank.status": "%s: %s / %s mB",
+  "createessentials.portable_fluid_tank.empty": "Portable Fluid Tank is empty",
+  "createessentials.portable_fluid_tank.full": "Portable Fluid Tank is full",
+  "createessentials.portable_fluid_tank.not_enough": "Need at least %s mB to place",
+  "createessentials.portable_fluid_tank.mismatch": "Tank already holds %s",
+  "createessentials.portable_fluid_tank.target_full": "Target container is full",
+  "createessentials.portable_fluid_tank.target_empty": "Target container has no matching fluid"
 }

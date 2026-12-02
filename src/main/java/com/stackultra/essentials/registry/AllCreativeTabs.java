@@ -26,6 +26,7 @@ public class AllCreativeTabs {
                         output.accept(AllItems.DEMAGNETIZING_ROD.get());
                         output.accept(AllItems.SCAFFOLDING_REEL.get());
                         output.accept(AllItems.BRASS_TAPE_MEASURE.get());
+                        output.accept(AllItems.PORTABLE_FLUID_TANK.get());
                     })
                     .build());
 

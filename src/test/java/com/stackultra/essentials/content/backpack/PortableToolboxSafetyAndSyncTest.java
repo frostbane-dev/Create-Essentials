@@ -366,4 +366,52 @@ class PortableToolboxSafetyAndSyncTest {
         assertFalse(toolbox.isReservedEmpty(0));
         assertTrue(toolbox.getFilter(0).isEmpty());
     }
+
+    @Test
+    void toolboxLinksSerializeAndDeserializeCleanlyAcrossRestarts() {
+        RegistryAccess registries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+
+        Map<Integer, PortableToolboxHandler.ToolboxLink> original = new HashMap<>();
+        original.put(0, new PortableToolboxHandler.ToolboxLink(2, new ItemStack(Items.COOKED_BEEF, 1)));
+        original.put(4, new PortableToolboxHandler.ToolboxLink(7, new ItemStack(Items.TORCH, 1)));
+        // Invalid entries must be ignored gracefully during serialization
+        original.put(99, new PortableToolboxHandler.ToolboxLink(0, new ItemStack(Items.STONE, 1)));
+        original.put(1, new PortableToolboxHandler.ToolboxLink(99, new ItemStack(Items.STONE, 1)));
+        original.put(2, new PortableToolboxHandler.ToolboxLink(0, ItemStack.EMPTY));
+
+        CompoundTag serialized = PortableToolboxHandler.serializeLinks(original, registries);
+        assertEquals(2, serialized.size());
+
+        Map<Integer, PortableToolboxHandler.ToolboxLink> restored =
+                PortableToolboxHandler.deserializeLinks(serialized, registries);
+        assertEquals(2, restored.size());
+
+        assertTrue(restored.containsKey(0));
+        assertEquals(2, restored.get(0).compartment());
+        assertTrue(ItemStack.isSameItemSameComponents(new ItemStack(Items.COOKED_BEEF), restored.get(0).itemTemplate()));
+
+        assertTrue(restored.containsKey(4));
+        assertEquals(7, restored.get(4).compartment());
+        assertTrue(ItemStack.isSameItemSameComponents(new ItemStack(Items.TORCH), restored.get(4).itemTemplate()));
+    }
+
+    @Test
+    void foodRefillDetectsFoodItemsAndExtractsFromToolboxFallback() {
+        assertTrue(BackpackRestockHandler.isFoodItem(new ItemStack(Items.COOKED_BEEF), null));
+        assertTrue(BackpackRestockHandler.isFoodItem(new ItemStack(Items.BREAD), null));
+        assertTrue(BackpackRestockHandler.isFoodItem(new ItemStack(Items.GOLDEN_CARROT), null));
+        assertFalse(BackpackRestockHandler.isFoodItem(new ItemStack(Items.COBBLESTONE), null));
+        assertFalse(BackpackRestockHandler.isFoodItem(new ItemStack(Items.DIAMOND_PICKAXE), null));
+        assertFalse(BackpackRestockHandler.isFoodItem(ItemStack.EMPTY, null));
+
+        PortableToolboxInventory toolbox = PortableToolboxInventory.empty();
+        toolbox.insertIntoCompartment(3, new ItemStack(Items.COOKED_BEEF, 48), false);
+
+        ItemStack extracted = BackpackRestockHandler.extractMatchingFromToolbox(
+                toolbox, new ItemStack(Items.COOKED_BEEF, 1));
+        assertEquals(Items.COOKED_BEEF, extracted.getItem());
+        assertEquals(48, extracted.getCount());
+        assertEquals(0, toolbox.getTotalCount(3));
+        assertTrue(toolbox.isReservedEmpty(3), "Toolbox compartment ghost filter should be preserved after food refill");
+    }
 }

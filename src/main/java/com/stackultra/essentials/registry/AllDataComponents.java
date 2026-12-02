@@ -10,6 +10,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.function.UnaryOperator;
@@ -50,6 +51,10 @@ public class AllDataComponents {
     public static final DataComponentType<TapeMeasureData> TAPE_MEASURE = register("tape_measure",
             builder -> builder.persistent(TapeMeasureData.CODEC)
                     .networkSynchronized(TapeMeasureData.STREAM_CODEC));
+
+    public static final DataComponentType<SimpleFluidContent> FLUID_CONTENT = register("fluid_content",
+            builder -> builder.persistent(SimpleFluidContent.CODEC)
+                    .networkSynchronized(SimpleFluidContent.STREAM_CODEC));
 
     private static <T> DataComponentType<T> register(String name, UnaryOperator<DataComponentType.Builder<T>> builder) {
         DataComponentType<T> type = builder.apply(DataComponentType.builder()).build();

@@ -9,6 +9,7 @@ import com.stackultra.essentials.compat.create.AllCreateCompat;
 import com.stackultra.essentials.content.BacktankSupport;
 import com.stackultra.essentials.content.backpack.MagneticBackpackBlockEntity;
 import com.stackultra.essentials.content.backpack.MechanicalBackpackBlockEntity;
+import com.stackultra.essentials.content.fluid.PortableFluidTankItem;
 import com.stackultra.essentials.registry.AllBlockEntities;
 import com.stackultra.essentials.registry.AllBlocks;
 import com.stackultra.essentials.registry.AllCreativeTabs;
@@ -51,6 +52,7 @@ public class CreateEssentials {
         AllCreateCompat.register(modBus);
         modBus.addListener(MechanicalBackpackBlockEntity::registerCapabilities);
         modBus.addListener(MagneticBackpackBlockEntity::registerCapabilities);
+        modBus.addListener(PortableFluidTankItem::registerCapabilities);
         BacktankSupport.init();
         registerStressImpacts();
         modBus.addListener(RegisterEvent.class, event -> {
@@ -65,6 +67,7 @@ public class CreateEssentials {
         registerTooltipModifier(AllItems.DEMAGNETIZING_ROD.get());
         registerTooltipModifier(AllItems.SCAFFOLDING_REEL.get());
         registerTooltipModifier(AllItems.BRASS_TAPE_MEASURE.get());
+        registerTooltipModifier(AllItems.PORTABLE_FLUID_TANK.get());
     }
 
     private static void registerTooltipModifier(Item item) {

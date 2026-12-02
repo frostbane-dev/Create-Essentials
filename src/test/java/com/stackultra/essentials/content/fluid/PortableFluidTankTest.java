@@ -1,0 +1,222 @@
+package com.stackultra.essentials.content.fluid;
+
+import com.mojang.serialization.DataResult;
+import com.stackultra.essentials.registry.AllDataComponents;
+import com.stackultra.essentials.registry.AllItems;
+import net.minecraft.SharedConstants;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluids;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PortableFluidTankTest {
+
+    @BeforeAll
+    static void bootstrapMinecraft() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    private static PortableFluidTankItem tankItem() {
+        return AllItems.PORTABLE_FLUID_TANK.get();
+    }
+
+    private static ItemStack newTank() {
+        return new ItemStack(tankItem());
+    }
+
+    @Test
+    void capacityAndStackSizeMatchSpec() {
+        ItemStack stack = newTank();
+        assertEquals(8_000, PortableFluidTankItem.CAPACITY);
+        assertEquals(1, stack.getMaxStackSize());
+        assertTrue(PortableFluidTankItem.getFluid(stack).isEmpty());
+        assertEquals(0, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(8_000, PortableFluidTankItem.getRemainingCapacity(stack));
+
+        IFluidHandlerItem cap = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        assertNotNull(cap, "Capabilities.FluidHandler.ITEM must be registered for Portable Fluid Tank");
+        assertEquals(8_000, cap.getTankCapacity(0));
+    }
+
+    @Test
+    void fluidHandlerFillDrainAndSingleFluidEnforcement() {
+        ItemStack stack = newTank();
+        IFluidHandlerItem handler = stack.getCapability(Capabilities.FluidHandler.ITEM);
+        assertNotNull(handler);
+
+        assertEquals(1, handler.getTanks());
+        assertEquals(8_000, handler.getTankCapacity(0));
+
+        // Simulate fill does not mutate
+        assertEquals(2_500, handler.fill(new FluidStack(Fluids.WATER, 2_500), IFluidHandler.FluidAction.SIMULATE));
+        assertTrue(PortableFluidTankItem.getFluid(stack).isEmpty());
+
+        // Execute fill
+        assertEquals(2_500, handler.fill(new FluidStack(Fluids.WATER, 2_500), IFluidHandler.FluidAction.EXECUTE));
+        assertEquals(2_500, PortableFluidTankItem.getFluidAmount(stack));
+        assertTrue(PortableFluidTankItem.getFluid(stack).getFluid().isSame(Fluids.WATER));
+
+        // Different fluid is rejected while non-empty
+        assertEquals(0, handler.fill(new FluidStack(Fluids.LAVA, 1_000), IFluidHandler.FluidAction.EXECUTE));
+        assertEquals(2_500, PortableFluidTankItem.getFluidAmount(stack));
+
+        // Fill clamps to 8,000 mB
+        assertEquals(5_500, handler.fill(new FluidStack(Fluids.WATER, 10_000), IFluidHandler.FluidAction.EXECUTE));
+        assertEquals(8_000, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(0, PortableFluidTankItem.getRemainingCapacity(stack));
+
+        // Drain wrong fluid fails
+        assertTrue(handler.drain(new FluidStack(Fluids.LAVA, 1_000), IFluidHandler.FluidAction.EXECUTE).isEmpty());
+
+        // Drain all clears component cleanly
+        FluidStack drained = handler.drain(8_000, IFluidHandler.FluidAction.EXECUTE);
+        assertEquals(8_000, drained.getAmount());
+        assertTrue(PortableFluidTankItem.getFluid(stack).isEmpty());
+        assertNull(stack.get(AllDataComponents.FLUID_CONTENT));
+
+        // Once empty, accepts a different fluid
+        assertEquals(1_000, handler.fill(new FluidStack(Fluids.LAVA, 1_000), IFluidHandler.FluidAction.EXECUTE));
+        assertTrue(PortableFluidTankItem.getFluid(stack).getFluid().isSame(Fluids.LAVA));
+    }
+
+    @Test
+    void dataComponentCodecRoundTripPreservesFluidAndExactAmount() {
+        SimpleFluidContent original = SimpleFluidContent.copyOf(new FluidStack(Fluids.LAVA, 3_456));
+        DataResult<Tag> encoded = SimpleFluidContent.CODEC.encodeStart(NbtOps.INSTANCE, original);
+        assertTrue(encoded.isSuccess(), () -> "Encode failed: " + encoded.error());
+
+        DataResult<SimpleFluidContent> decoded = SimpleFluidContent.CODEC.parse(NbtOps.INSTANCE, encoded.getOrThrow());
+        assertTrue(decoded.isSuccess(), () -> "Decode failed: " + decoded.error());
+
+        FluidStack restored = decoded.getOrThrow().copy();
+        assertTrue(restored.getFluid().isSame(Fluids.LAVA));
+        assertEquals(3_456, restored.getAmount());
+    }
+
+    @Test
+    void transferToTargetAndDrainFromTargetRespectIncrementsAndCreativeMode() {
+        ItemStack stack = newTank();
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, 2_300));
+        FluidTank target = new FluidTank(4_000);
+
+        // Survival transfer: 1,000 mB moved
+        FluidStack moved = PortableFluidTankItem.transferToTarget(stack, target, 1_000, false);
+        assertEquals(1_000, moved.getAmount());
+        assertEquals(1_300, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(1_000, target.getFluidAmount());
+
+        // Creative transfer: target fills without depleting tank
+        FluidStack creativeMoved = PortableFluidTankItem.transferToTarget(stack, target, 1_000, true);
+        assertEquals(1_000, creativeMoved.getAmount());
+        assertEquals(1_300, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(2_000, target.getFluidAmount());
+
+        // Drain from target back into tank
+        FluidStack extracted = PortableFluidTankItem.drainFromTarget(stack, target, 1_000);
+        assertEquals(1_000, extracted.getAmount());
+        assertEquals(2_300, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(1_000, target.getFluidAmount());
+    }
+
+    @Test
+    void drainFromMultiFluidTargetMatchesStoredFluid() {
+        ItemStack stack = newTank();
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.LAVA, 1_000));
+
+        // Simulated multi-tank handler (like a Create Basin holding both water and lava)
+        FluidTank waterTank = new FluidTank(4_000);
+        waterTank.setFluid(new FluidStack(Fluids.WATER, 2_000));
+        FluidTank lavaTank = new FluidTank(4_000);
+        lavaTank.setFluid(new FluidStack(Fluids.LAVA, 2_000));
+
+        IFluidHandler multiHandler = new IFluidHandler() {
+            @Override
+            public int getTanks() {
+                return 2;
+            }
+
+            @Override
+            public FluidStack getFluidInTank(int tank) {
+                return tank == 0 ? waterTank.getFluid() : lavaTank.getFluid();
+            }
+
+            @Override
+            public int getTankCapacity(int tank) {
+                return 4_000;
+            }
+
+            @Override
+            public boolean isFluidValid(int tank, FluidStack fluid) {
+                return true;
+            }
+
+            @Override
+            public int fill(FluidStack resource, FluidAction action) {
+                return 0;
+            }
+
+            @Override
+            public FluidStack drain(FluidStack resource, FluidAction action) {
+                FluidStack fromWater = waterTank.drain(resource, action);
+                if (!fromWater.isEmpty())
+                    return fromWater;
+                return lavaTank.drain(resource, action);
+            }
+
+            @Override
+            public FluidStack drain(int maxDrain, FluidAction action) {
+                FluidStack fromWater = waterTank.drain(maxDrain, action);
+                if (!fromWater.isEmpty())
+                    return fromWater;
+                return lavaTank.drain(maxDrain, action);
+            }
+        };
+
+        FluidStack extracted = PortableFluidTankItem.drainFromTarget(stack, multiHandler, 1_000);
+        assertEquals(1_000, extracted.getAmount());
+        assertTrue(extracted.getFluid().isSame(Fluids.LAVA));
+        assertEquals(2_000, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(2_000, waterTank.getFluidAmount());
+        assertEquals(1_000, lavaTank.getFluidAmount());
+    }
+
+    @Test
+    void itemBarVisibilityWidthAndServerSafeFluidColors() {
+        ItemStack stack = newTank();
+        assertFalse(tankItem().isBarVisible(stack));
+        assertEquals(0, tankItem().getBarWidth(stack));
+
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, 100));
+        assertTrue(tankItem().isBarVisible(stack));
+        assertEquals(1, tankItem().getBarWidth(stack));
+        assertEquals(0x3F76E4, tankItem().getBarColor(stack));
+
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.LAVA, 4_000));
+        assertEquals(7, tankItem().getBarWidth(stack));
+        assertEquals(0xE85A19, tankItem().getBarColor(stack));
+
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.LAVA, 8_000));
+        assertEquals(13, tankItem().getBarWidth(stack));
+    }
+
+    @Test
+    void registrationAndResourcesMatchModId() {
+        assertEquals("createessentials:portable_fluid_tank",
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tankItem()).toString());
+        assertNotNull(PortableFluidTankItem.class.getResource("/assets/createessentials/models/item/portable_fluid_tank.json"));
+        assertNotNull(PortableFluidTankItem.class.getResource("/assets/createessentials/textures/item/portable_fluid_tank.png"));
+        assertNotNull(PortableFluidTankItem.class.getResource("/data/createessentials/recipe/portable_fluid_tank.json"));
+    }
+}
