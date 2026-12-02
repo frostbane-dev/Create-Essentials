@@ -118,7 +118,7 @@
   "item.createessentials.portable_fluid_tank": "Portable Fluid Tank",
   "item.createessentials.portable_fluid_tank.tooltip.summary": "A compact copper tank that stores up to _8,000 mB_ (8 buckets) of a single _fluid_.",
   "item.createessentials.portable_fluid_tank.tooltip.condition1": "When Right-Clicked",
-  "item.createessentials.portable_fluid_tank.tooltip.behaviour1": "Pours up to _1,000 mB_ into a fluid container or cauldron, or absorbs a _fluid source block_.",
+  "item.createessentials.portable_fluid_tank.tooltip.behaviour1": "Pours up to _1,000 mB_ into a fluid container, drain, or cauldron, extracts when empty, or absorbs a _fluid source block_.",
   "item.createessentials.portable_fluid_tank.tooltip.condition2": "When Sneak + Right-Clicked on Container",
   "item.createessentials.portable_fluid_tank.tooltip.behaviour2": "Extracts up to _1,000 mB_ of matching fluid from a tank, machine, or cauldron.",
   "item.createessentials.portable_fluid_tank.tooltip.condition3": "When Sneak + Right-Clicked on Block",

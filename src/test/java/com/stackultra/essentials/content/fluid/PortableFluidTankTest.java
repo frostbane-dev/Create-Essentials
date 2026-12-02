@@ -212,11 +212,108 @@ class PortableFluidTankTest {
     }
 
     @Test
-    void registrationAndResourcesMatchModId() {
+    void unifiedFluidHandlerInteractionExtractsWhenEmptyPoursWhenFilledAndExtractsOnSneak() {
+        ItemStack stack = newTank();
+        FluidTank createTank = new FluidTank(8_000);
+        createTank.setFluid(new FluidStack(Fluids.WATER, 4_000));
+
+        // 1. Normal Right-Click with empty portable tank extracts 1,000 mB (vanilla bucket-like)
+        PortableFluidTankItem.BlockTransferResult emptyClick =
+                PortableFluidTankItem.interactWithFluidHandler(stack, createTank, 1_000, false, false);
+        assertTrue(emptyClick.succeeded());
+        assertEquals(PortableFluidTankItem.TransferDirection.FROM_TARGET, emptyClick.direction());
+        assertEquals(1_000, emptyClick.moved().getAmount());
+        assertEquals(1_000, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(3_000, createTank.getFluidAmount());
+
+        // 2. Normal Right-Click with non-empty portable tank pours 1,000 mB into target tank
+        PortableFluidTankItem.BlockTransferResult pourClick =
+                PortableFluidTankItem.interactWithFluidHandler(stack, createTank, 1_000, false, false);
+        assertTrue(pourClick.succeeded());
+        assertEquals(PortableFluidTankItem.TransferDirection.TO_TARGET, pourClick.direction());
+        assertEquals(1_000, pourClick.moved().getAmount());
+        assertEquals(0, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(4_000, createTank.getFluidAmount());
+
+        // 3. Sneak + Right-Click always extracts 1,000 mB of matching fluid even when non-empty
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, 2_000));
+        PortableFluidTankItem.BlockTransferResult sneakClick =
+                PortableFluidTankItem.interactWithFluidHandler(stack, createTank, 1_000, true, false);
+        assertTrue(sneakClick.succeeded());
+        assertEquals(PortableFluidTankItem.TransferDirection.FROM_TARGET, sneakClick.direction());
+        assertEquals(3_000, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(3_000, createTank.getFluidAmount());
+
+        // 4. Normal Right-Click against a FULL tank with matching fluid falls back to extracting 1,000 mB
+        createTank.setFluid(new FluidStack(Fluids.WATER, 8_000));
+        PortableFluidTankItem.BlockTransferResult fullTargetClick =
+                PortableFluidTankItem.interactWithFluidHandler(stack, createTank, 1_000, false, false);
+        assertTrue(fullTargetClick.succeeded());
+        assertEquals(PortableFluidTankItem.TransferDirection.FROM_TARGET, fullTargetClick.direction());
+        assertEquals(4_000, PortableFluidTankItem.getFluidAmount(stack));
+        assertEquals(7_000, createTank.getFluidAmount());
+    }
+
+    @Test
+    void fluidUtilCompatibilitySupportsEmptyAndFillTransfersLikeVanillaBucket() {
+        ItemStack stack = newTank();
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.LAVA, 3_000));
+        FluidTank drainOrTank = new FluidTank(1_500);
+
+        // Emptying up to 1,000 mB via NeoForge FluidUtil (used by FluidUtil.interactWithFluidHandler)
+        var emptyResult = net.neoforged.neoforge.fluids.FluidUtil.tryEmptyContainer(stack, drainOrTank, 1_000, null, true);
+        assertTrue(emptyResult.isSuccess());
+        assertEquals(1_000, drainOrTank.getFluidAmount());
+        assertEquals(2_000, PortableFluidTankItem.getFluidAmount(emptyResult.getResult()));
+
+        // Partial pour when Item Drain only has 500 mB remaining capacity
+        var partialEmpty = net.neoforged.neoforge.fluids.FluidUtil.tryEmptyContainer(emptyResult.getResult(), drainOrTank, 1_000, null, true);
+        assertTrue(partialEmpty.isSuccess());
+        assertEquals(1_500, drainOrTank.getFluidAmount());
+        assertEquals(1_500, PortableFluidTankItem.getFluidAmount(partialEmpty.getResult()));
+
+        // Filling back via NeoForge FluidUtil
+        var fillResult = net.neoforged.neoforge.fluids.FluidUtil.tryFillContainer(partialEmpty.getResult(), drainOrTank, 1_000, null, true);
+        assertTrue(fillResult.isSuccess());
+        assertEquals(500, drainOrTank.getFluidAmount());
+        assertEquals(2_500, PortableFluidTankItem.getFluidAmount(fillResult.getResult()));
+    }
+
+    @Test
+    void steppedFillLevelPropertyCoversZeroThroughEightThousandMb() {
+        ItemStack stack = newTank();
+        assertEquals(0.0F, PortableFluidTankItem.getFillLevelProperty(stack));
+
+        // Any positive amount up to 1,000 mB maps to step 1 (0.125)
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, 1));
+        assertEquals(0.125F, PortableFluidTankItem.getFillLevelProperty(stack));
+        PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, 1_000));
+        assertEquals(0.125F, PortableFluidTankItem.getFillLevelProperty(stack));
+
+        // Exact 1,000 mB bucket steps from 2,000 to 8,000 mB
+        for (int bucket = 2; bucket <= 8; bucket++) {
+            PortableFluidTankItem.setFluid(stack, new FluidStack(Fluids.WATER, bucket * 1_000));
+            assertEquals(bucket / 8.0F, PortableFluidTankItem.getFillLevelProperty(stack), 1e-6F,
+                    "Expected fill level " + (bucket / 8.0F) + " for " + (bucket * 1_000) + " mB");
+        }
+
+        // Clearing fluid returns 0.0
+        PortableFluidTankItem.setFluid(stack, FluidStack.EMPTY);
+        assertEquals(0.0F, PortableFluidTankItem.getFillLevelProperty(stack));
+    }
+
+    @Test
+    void registrationAndResourcesMatchModIdAndFillModelsExist() {
         assertEquals("createessentials:portable_fluid_tank",
                 net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(tankItem()).toString());
         assertNotNull(PortableFluidTankItem.class.getResource("/assets/createessentials/models/item/portable_fluid_tank.json"));
         assertNotNull(PortableFluidTankItem.class.getResource("/assets/createessentials/textures/item/portable_fluid_tank.png"));
         assertNotNull(PortableFluidTankItem.class.getResource("/data/createessentials/recipe/portable_fluid_tank.json"));
+        for (int level = 1; level <= PortableFluidTankItem.FILL_LEVELS; level++) {
+            assertNotNull(
+                    PortableFluidTankItem.class.getResource(
+                            "/assets/createessentials/models/item/portable_fluid_tank_fill_" + level + ".json"),
+                    "Missing progressive fill-level item model for level " + level);
+        }
     }
 }

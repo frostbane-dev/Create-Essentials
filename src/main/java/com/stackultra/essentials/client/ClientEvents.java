@@ -112,7 +112,26 @@ public class ClientEvents {
                     com.stackultra.essentials.registry.AllItems.NETHERITE_BACKPACK.get(), colorProp, colorFn);
             net.minecraft.client.renderer.item.ItemProperties.register(
                     com.stackultra.essentials.registry.AllItems.MAGNETIC_BACKPACK.get(), colorProp, colorFn);
+
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.stackultra.essentials.registry.AllItems.PORTABLE_FLUID_TANK.get(),
+                    com.stackultra.essentials.content.fluid.PortableFluidTankItem.FLUID_FILL_PROPERTY,
+                    (stack, level, entity, seed) -> com.stackultra.essentials.content.fluid.PortableFluidTankItem.getFillLevelProperty(stack));
         });
+    }
+
+    @SubscribeEvent
+    public static void registerItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> {
+            if (tintIndex != 0)
+                return -1;
+            net.neoforged.neoforge.fluids.FluidStack fluid =
+                    com.stackultra.essentials.content.fluid.PortableFluidTankItem.getFluid(stack);
+            if (fluid.isEmpty())
+                return -1;
+            int rgb = com.stackultra.essentials.content.fluid.PortableFluidTankItem.getFluidColor(fluid);
+            return 0xFF000000 | (rgb & 0xFFFFFF);
+        }, com.stackultra.essentials.registry.AllItems.PORTABLE_FLUID_TANK.get());
     }
 
     @SubscribeEvent

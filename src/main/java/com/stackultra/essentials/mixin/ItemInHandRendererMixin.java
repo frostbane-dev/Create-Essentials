@@ -1,5 +1,6 @@
 package com.stackultra.essentials.mixin;
 
+import com.stackultra.essentials.content.fluid.PortableFluidTankItem;
 import com.stackultra.essentials.content.magnet.RotationalMagnetItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -27,15 +28,16 @@ public abstract class ItemInHandRendererMixin {
             return;
 
         ItemStack main = player.getMainHandItem();
-        if (isMagnet(main) && ItemStack.isSameItem(main, this.mainHandItem))
+        if (isStabilizedItem(main) && ItemStack.isSameItem(main, this.mainHandItem))
             this.mainHandItem = main;
 
         ItemStack off = player.getOffhandItem();
-        if (isMagnet(off) && ItemStack.isSameItem(off, this.offHandItem))
+        if (isStabilizedItem(off) && ItemStack.isSameItem(off, this.offHandItem))
             this.offHandItem = off;
     }
 
-    private static boolean isMagnet(ItemStack stack) {
-        return stack.getItem() instanceof RotationalMagnetItem;
+    private static boolean isStabilizedItem(ItemStack stack) {
+        return stack.getItem() instanceof RotationalMagnetItem
+                || stack.getItem() instanceof PortableFluidTankItem;
     }
 }

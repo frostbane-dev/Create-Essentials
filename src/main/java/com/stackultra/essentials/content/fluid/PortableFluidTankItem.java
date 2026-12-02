@@ -1,5 +1,9 @@
 package com.stackultra.essentials.content.fluid;
 
+import com.simibubi.create.content.fluids.drain.ItemDrainBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import com.stackultra.essentials.CreateEssentials;
 import com.stackultra.essentials.registry.AllDataComponents;
 import com.stackultra.essentials.registry.AllItems;
 import net.minecraft.ChatFormatting;
@@ -23,11 +27,11 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.Fluid;
@@ -52,21 +56,28 @@ import java.util.Locale;
 import java.util.function.ToIntFunction;
 
 /**
- * Portable Fluid Tank: copper-and-brass handheld tank holding up to 8,000 mB (8 buckets)
- * of a single fluid type, backed by {@link AllDataComponents#FLUID_CONTENT} and exposed via
- * {@link Capabilities.FluidHandler#ITEM}.
+ * Portable Fluid Tank: stylized miniature Create Fluid Tank / portable flask-dispenser holding
+ * up to 8,000 mB (8 buckets) of a single fluid type, backed by {@link AllDataComponents#FLUID_CONTENT}
+ * and exposed via {@link Capabilities.FluidHandler#ITEM}.
  *
  * <ul>
- *     <li>Right-click fluid container / cauldron: pour up to 1,000 mB from tank into target.</li>
- *     <li>Sneak + right-click fluid container / cauldron: extract up to 1,000 mB into tank.</li>
- *     <li>Right-click fluid source block: absorb 1,000 mB into tank.</li>
- *     <li>Sneak + right-click solid block face: place 1,000 mB into the world.</li>
+ *     <li>Right-click fluid container / Create tank / basin / spout / cauldron:
+ *         extracts up to 1,000 mB if empty; pours up to 1,000 mB if non-empty (falling back to
+ *         extracting matching fluid if the target container is full).</li>
+ *     <li>Right-click Create Item Drain with a non-empty tank: drains up to 1,000 mB into the drain.</li>
+ *     <li>Sneak + right-click fluid container / drain / cauldron: extracts up to 1,000 mB of matching fluid.</li>
+ *     <li>Right-click fluid source block: absorbs 1,000 mB into tank.</li>
+ *     <li>Sneak + right-click solid block face: safely places 1,000 mB into the world.</li>
  * </ul>
  */
 public class PortableFluidTankItem extends Item {
 
     public static final int CAPACITY = 8 * FluidType.BUCKET_VOLUME;
     public static final int TRANSFER_AMOUNT = FluidType.BUCKET_VOLUME;
+    public static final int FILL_LEVELS = 8;
+
+    public static final ResourceLocation FLUID_FILL_PROPERTY =
+            ResourceLocation.fromNamespaceAndPath(CreateEssentials.MOD_ID, "fluid_fill");
 
     private static final int BAR_SEGMENTS = 10;
     private static final int DEFAULT_BAR_COLOR = 0x55B8E8;
@@ -79,6 +90,22 @@ public class PortableFluidTankItem extends Item {
 
     /** Client-registered tint resolver so this common class never imports client-only APIs. */
     private static volatile ToIntFunction<FluidStack> clientColorResolver = stack -> -1;
+
+    public enum TransferDirection {
+        NONE,
+        TO_TARGET,
+        FROM_TARGET
+    }
+
+    public record BlockTransferResult(TransferDirection direction, FluidStack moved, ItemStack updatedStack) {
+        public static BlockTransferResult none(ItemStack stack) {
+            return new BlockTransferResult(TransferDirection.NONE, FluidStack.EMPTY, stack);
+        }
+
+        public boolean succeeded() {
+            return direction != TransferDirection.NONE && !moved.isEmpty();
+        }
+    }
 
     public PortableFluidTankItem(Properties properties) {
         super(properties);
@@ -125,6 +152,18 @@ public class PortableFluidTankItem extends Item {
 
     public static int getRemainingCapacity(ItemStack stack) {
         return Math.max(0, CAPACITY - getFluidAmount(stack));
+    }
+
+    /**
+     * Normalized stepped fill property in {@code [0.0, 1.0]} matching the 8 discrete 1,000 mB
+     * liquid fill model overrides ({@code 0.0} when empty, {@code 0.125..1.0} for steps 1..8).
+     */
+    public static float getFillLevelProperty(ItemStack stack) {
+        int amount = getFluidAmount(stack);
+        if (amount <= 0)
+            return 0.0F;
+        int step = Mth.clamp((int) Math.ceil((double) amount * FILL_LEVELS / CAPACITY), 1, FILL_LEVELS);
+        return step / (float) FILL_LEVELS;
     }
 
     /**
@@ -207,10 +246,55 @@ public class PortableFluidTankItem extends Item {
         return filled > 0 ? drained.copyWithAmount(filled) : FluidStack.EMPTY;
     }
 
+    /**
+     * Unified bucket-like interaction against any {@link IFluidHandler} block (Create Fluid Tank,
+     * Basin, Spout, or third-party tanks):
+     * <ul>
+     *     <li>Sneaking: always extracts up to {@code maxAmount} of matching fluid from {@code target}.</li>
+     *     <li>Normal click when empty: automatically extracts up to {@code maxAmount} from {@code target}.</li>
+     *     <li>Normal click when holding fluid: pours up to {@code maxAmount} into {@code target}, or
+     *         if {@code target} cannot accept more, falls back to extracting matching fluid.</li>
+     * </ul>
+     */
+    public static BlockTransferResult interactWithFluidHandler(
+            ItemStack tankStack, IFluidHandler target, int maxAmount, boolean sneaking, boolean creative) {
+        if (target == null || maxAmount <= 0)
+            return BlockTransferResult.none(tankStack);
+
+        if (sneaking) {
+            FluidStack extracted = drainFromTarget(tankStack, target, maxAmount);
+            return extracted.isEmpty()
+                    ? BlockTransferResult.none(tankStack)
+                    : new BlockTransferResult(TransferDirection.FROM_TARGET, extracted, tankStack);
+        }
+
+        FluidStack stored = getFluid(tankStack);
+        if (stored.isEmpty()) {
+            FluidStack extracted = drainFromTarget(tankStack, target, maxAmount);
+            return extracted.isEmpty()
+                    ? BlockTransferResult.none(tankStack)
+                    : new BlockTransferResult(TransferDirection.FROM_TARGET, extracted, tankStack);
+        }
+
+        FluidStack poured = transferToTarget(tankStack, target, maxAmount, creative);
+        if (!poured.isEmpty()) {
+            return new BlockTransferResult(TransferDirection.TO_TARGET, poured, tankStack);
+        }
+
+        if (getRemainingCapacity(tankStack) > 0) {
+            FluidStack extracted = drainFromTarget(tankStack, target, maxAmount);
+            if (!extracted.isEmpty()) {
+                return new BlockTransferResult(TransferDirection.FROM_TARGET, extracted, tankStack);
+            }
+        }
+
+        return BlockTransferResult.none(tankStack);
+    }
+
     // ---------------------------------------------------------------- interactions
 
     /**
-     * Runs before block interaction so fluid transfers with Create machines, tanks, drains, spouts,
+     * Runs before block interaction so fluid transfers with Create tanks, drains, basins, spouts,
      * and vanilla cauldrons behave consistently without accidentally triggering unrelated block actions.
      */
     @Override
@@ -222,6 +306,7 @@ public class PortableFluidTankItem extends Item {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Direction face = context.getClickedFace();
+        InteractionHand hand = context.getHand();
         BlockState state = level.getBlockState(pos);
 
         if (isSupportedCauldron(state)) {
@@ -229,7 +314,14 @@ public class PortableFluidTankItem extends Item {
                 return InteractionResult.FAIL;
             if (level.isClientSide)
                 return InteractionResult.SUCCESS;
-            return interactWithCauldron(level, player, pos, state, stack);
+            return interactWithCauldron(level, player, hand, pos, state, stack);
+        }
+
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (blockEntity instanceof ItemDrainBlockEntity drainBe) {
+            if (!level.mayInteract(player, pos))
+                return InteractionResult.FAIL;
+            return handleItemDrain(level, player, hand, pos, stack, drainBe);
         }
 
         IFluidHandler target = findBlockFluidHandler(level, pos, face);
@@ -241,11 +333,7 @@ public class PortableFluidTankItem extends Item {
         if (level.isClientSide)
             return InteractionResult.SUCCESS;
 
-        if (player.isSecondaryUseActive()) {
-            return handleDrainFromBlock(level, player, pos, stack, target);
-        } else {
-            return handleFillToBlock(level, player, pos, stack, target);
-        }
+        return handleBlockFluidHandler(level, player, hand, pos, stack, target);
     }
 
     /**
@@ -259,6 +347,7 @@ public class PortableFluidTankItem extends Item {
             return InteractionResult.PASS;
 
         Level level = context.getLevel();
+        InteractionHand hand = context.getHand();
         ItemStack stack = context.getItemInHand();
         BlockPos clickedPos = context.getClickedPos();
         Direction face = context.getClickedFace();
@@ -294,10 +383,15 @@ public class PortableFluidTankItem extends Item {
         boolean creative = player.getAbilities().instabuild;
         FluidStack toPlace = stored.copyWithAmount(TRANSFER_AMOUNT);
         ItemStack workingStack = creative ? stack.copy() : stack;
+        FluidHandlerItemStack workingHandler = createHandler(workingStack);
 
-        boolean placed = FluidUtil.tryPlaceFluid(player, level, context.getHand(), placePos, createHandler(workingStack), toPlace);
+        boolean placed = FluidUtil.tryPlaceFluid(player, level, hand, placePos, workingHandler, toPlace);
         if (!placed)
             return InteractionResult.FAIL;
+
+        if (!creative) {
+            syncHandStack(player, hand, workingHandler.getContainer());
+        }
 
         // FluidUtil.tryPlaceFluid passes `player` to level.playSound, which skips playback for that player
         // when called server-only; emit the sound for the placing player as well.
@@ -307,7 +401,7 @@ public class PortableFluidTankItem extends Item {
         }
 
         level.gameEvent(player, GameEvent.FLUID_PLACE, placePos);
-        sendFluidStatus(player, stack, toPlace);
+        sendFluidStatus(player, player.getItemInHand(hand), toPlace);
         return InteractionResult.CONSUME;
     }
 
@@ -366,14 +460,17 @@ public class PortableFluidTankItem extends Item {
         if (filled <= 0)
             return InteractionResultHolder.fail(stack);
 
+        ItemStack updated = handler.getContainer();
+        syncHandStack(player, hand, updated);
+
         SoundEvent fillSound = getFillSound(pickedFluid, pickup, blockState);
         level.playSound(null, pos, fillSound, SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
-        sendFluidStatus(player, stack, pickedFluid);
-        return InteractionResultHolder.consume(stack);
+        sendFluidStatus(player, updated, pickedFluid);
+        return InteractionResultHolder.consume(updated);
     }
 
-    // ---------------------------------------------------------------- block / cauldron helpers
+    // ---------------------------------------------------------------- block / drain / cauldron helpers
 
     @Nullable
     private static IFluidHandler findBlockFluidHandler(Level level, BlockPos pos, Direction face) {
@@ -387,14 +484,64 @@ public class PortableFluidTankItem extends Item {
         return state.is(Blocks.CAULDRON) || state.is(Blocks.WATER_CAULDRON) || state.is(Blocks.LAVA_CAULDRON);
     }
 
-    private InteractionResult handleFillToBlock(Level level, Player player, BlockPos pos, ItemStack stack, IFluidHandler target) {
+    private static void syncHandStack(Player player, InteractionHand hand, ItemStack stack) {
+        player.setItemInHand(hand, stack);
+        if (!player.level().isClientSide) {
+            player.inventoryMenu.broadcastChanges();
+        }
+    }
+
+    /**
+     * Handles Create's {@link ItemDrainBlockEntity}, whose internal {@link SmartFluidTankBehaviour}
+     * calls {@code forbidInsertion()} by default (temporarily unlocked by {@code ItemDrainBlock}
+     * during manual bucket/container emptying).
+     */
+    private InteractionResult handleItemDrain(
+            Level level, Player player, InteractionHand hand, BlockPos pos, ItemStack stack, ItemDrainBlockEntity drainBe) {
+        SmartFluidTankBehaviour drainTank = BlockEntityBehaviour.get(level, pos, SmartFluidTankBehaviour.TYPE);
+        if (drainTank == null)
+            return InteractionResult.PASS;
+
+        boolean sneaking = player.isSecondaryUseActive();
         FluidStack stored = getFluid(stack);
-        if (stored.isEmpty()) {
-            sendEmptyStatus(player);
+
+        // If empty tank & drain is empty while holding a physical item on top, let ItemDrainBlock pick up the item.
+        if (!sneaking && stored.isEmpty() && drainTank.getPrimaryHandler().isEmpty() && !drainBe.getHeldItemStack().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+
+        if (level.isClientSide)
+            return InteractionResult.SUCCESS;
+
+        if (sneaking || stored.isEmpty()) {
+            if (getRemainingCapacity(stack) <= 0) {
+                sendFullStatus(player, stack);
+                return InteractionResult.CONSUME;
+            }
+            FluidStack extracted = drainFromTarget(stack, drainTank.getCapability(), TRANSFER_AMOUNT);
+            if (extracted.isEmpty()) {
+                player.displayClientMessage(
+                        Component.translatable("createessentials.portable_fluid_tank.target_empty")
+                                .withStyle(ChatFormatting.GRAY),
+                        true);
+                return InteractionResult.CONSUME;
+            }
+            syncHandStack(player, hand, stack);
+            drainBe.notifyUpdate();
+            level.playSound(null, pos, getFillSound(extracted, null, null), SoundSource.BLOCKS, 0.85F, 1.0F);
+            sendFluidStatus(player, stack, extracted);
             return InteractionResult.CONSUME;
         }
 
-        FluidStack moved = transferToTarget(stack, target, TRANSFER_AMOUNT, player.getAbilities().instabuild);
+        // Normal Right-Click with a non-empty tank: temporarily allow insertion just like ItemDrainBlock.useItemOn
+        FluidStack moved;
+        drainTank.allowInsertion();
+        try {
+            moved = transferToTarget(stack, drainTank.getCapability(), TRANSFER_AMOUNT, player.getAbilities().instabuild);
+        } finally {
+            drainTank.forbidInsertion();
+        }
+
         if (moved.isEmpty()) {
             player.displayClientMessage(
                     Component.translatable("createessentials.portable_fluid_tank.target_full")
@@ -403,41 +550,67 @@ public class PortableFluidTankItem extends Item {
             return InteractionResult.CONSUME;
         }
 
+        syncHandStack(player, hand, stack);
+        drainBe.notifyUpdate();
         level.playSound(null, pos, getEmptySound(moved), SoundSource.BLOCKS, 0.85F, 1.0F);
         sendFluidStatus(player, stack, moved);
         return InteractionResult.CONSUME;
     }
 
-    private InteractionResult handleDrainFromBlock(Level level, Player player, BlockPos pos, ItemStack stack, IFluidHandler target) {
-        if (getRemainingCapacity(stack) <= 0) {
+    private InteractionResult handleBlockFluidHandler(
+            Level level, Player player, InteractionHand hand, BlockPos pos, ItemStack stack, IFluidHandler target) {
+        boolean sneaking = player.isSecondaryUseActive();
+        boolean creative = player.getAbilities().instabuild;
+
+        if (sneaking && getRemainingCapacity(stack) <= 0) {
             sendFullStatus(player, stack);
             return InteractionResult.CONSUME;
         }
 
-        FluidStack moved = drainFromTarget(stack, target, TRANSFER_AMOUNT);
-        if (moved.isEmpty()) {
-            player.displayClientMessage(
-                    Component.translatable("createessentials.portable_fluid_tank.target_empty")
-                            .withStyle(ChatFormatting.GRAY),
-                    true);
+        FluidStack before = getFluid(stack);
+        BlockTransferResult result = interactWithFluidHandler(stack, target, TRANSFER_AMOUNT, sneaking, creative);
+
+        if (!result.succeeded()) {
+            if (sneaking || before.isEmpty()) {
+                player.displayClientMessage(
+                        Component.translatable("createessentials.portable_fluid_tank.target_empty")
+                                .withStyle(ChatFormatting.GRAY),
+                        true);
+            } else {
+                player.displayClientMessage(
+                        Component.translatable("createessentials.portable_fluid_tank.target_full")
+                                .withStyle(ChatFormatting.GRAY),
+                        true);
+            }
             return InteractionResult.CONSUME;
         }
 
-        level.playSound(null, pos, getFillSound(moved, null, null), SoundSource.BLOCKS, 0.85F, 1.0F);
-        sendFluidStatus(player, stack, moved);
+        syncHandStack(player, hand, result.updatedStack());
+        SoundEvent sound = result.direction() == TransferDirection.TO_TARGET
+                ? getEmptySound(result.moved())
+                : getFillSound(result.moved(), null, null);
+        level.playSound(null, pos, sound, SoundSource.BLOCKS, 0.85F, 1.0F);
+        sendFluidStatus(player, result.updatedStack(), result.moved());
         return InteractionResult.CONSUME;
     }
 
-    private InteractionResult interactWithCauldron(Level level, Player player, BlockPos pos, BlockState state, ItemStack stack) {
+    private InteractionResult interactWithCauldron(
+            Level level, Player player, InteractionHand hand, BlockPos pos, BlockState state, ItemStack stack) {
         boolean sneaking = player.isSecondaryUseActive();
+        FluidStack stored = getFluid(stack);
         FluidHandlerItemStack handler = createHandler(stack);
 
-        if (sneaking) {
+        boolean cauldronFullWater = state.is(Blocks.WATER_CAULDRON)
+                && state.getValue(LayeredCauldronBlock.LEVEL) == LayeredCauldronBlock.MAX_FILL_LEVEL;
+        boolean cauldronFullLava = state.is(Blocks.LAVA_CAULDRON);
+        boolean shouldExtract = sneaking || (stored.isEmpty() && (cauldronFullWater || cauldronFullLava));
+
+        if (shouldExtract) {
             // Drain full cauldron into tank
             FluidStack cauldronFluid = FluidStack.EMPTY;
-            if (state.is(Blocks.WATER_CAULDRON) && state.getValue(LayeredCauldronBlock.LEVEL) == LayeredCauldronBlock.MAX_FILL_LEVEL) {
+            if (cauldronFullWater) {
                 cauldronFluid = new FluidStack(Fluids.WATER, TRANSFER_AMOUNT);
-            } else if (state.is(Blocks.LAVA_CAULDRON)) {
+            } else if (cauldronFullLava) {
                 cauldronFluid = new FluidStack(Fluids.LAVA, TRANSFER_AMOUNT);
             }
             if (cauldronFluid.isEmpty()) {
@@ -461,15 +634,16 @@ public class PortableFluidTankItem extends Item {
             }
 
             handler.fill(cauldronFluid, IFluidHandler.FluidAction.EXECUTE);
+            ItemStack updated = handler.getContainer();
+            syncHandStack(player, hand, updated);
             level.setBlockAndUpdate(pos, Blocks.CAULDRON.defaultBlockState());
             level.playSound(null, pos, getFillSound(cauldronFluid, null, null), SoundSource.BLOCKS, 1.0F, 1.0F);
             level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
-            sendFluidStatus(player, stack, cauldronFluid);
+            sendFluidStatus(player, updated, cauldronFluid);
             return InteractionResult.CONSUME;
         }
 
         // Pour from tank into empty (or partially filled water) cauldron
-        FluidStack stored = getFluid(stack);
         if (stored.isEmpty()) {
             sendEmptyStatus(player);
             return InteractionResult.CONSUME;
@@ -502,11 +676,12 @@ public class PortableFluidTankItem extends Item {
 
         if (!player.getAbilities().instabuild) {
             handler.drain(TRANSFER_AMOUNT, IFluidHandler.FluidAction.EXECUTE);
+            syncHandStack(player, hand, handler.getContainer());
         }
         level.setBlockAndUpdate(pos, filledState);
         level.playSound(null, pos, getEmptySound(stored), SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.FLUID_PLACE, pos);
-        sendFluidStatus(player, stack, stored);
+        sendFluidStatus(player, player.getItemInHand(hand), stored);
         return InteractionResult.CONSUME;
     }
 
@@ -572,6 +747,11 @@ public class PortableFluidTankItem extends Item {
     }
 
     // ---------------------------------------------------------------- visuals & tooltip
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    }
 
     public static int getFluidColor(FluidStack stack) {
         if (stack == null || stack.isEmpty())
@@ -655,3 +835,4 @@ public class PortableFluidTankItem extends Item {
         }
     }
 }
+
