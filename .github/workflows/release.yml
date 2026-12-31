@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag to build and attach JAR to'
         required: false
-        default: 'v1.2.1'
+        default: 'v1.3.2'
         type: string
 
 permissions:
