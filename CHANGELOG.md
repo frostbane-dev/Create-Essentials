@@ -2,7 +2,7 @@
 
 All notable changes to **Create: Essentials** will be documented in this file.
 
-## [1.3.2]
+## [1.2.1]
 
 ### Fixed
 - **Demagnetizing Rod:** Fixed stray/shifting kinetic shaft rendering bug in `DemagnetizingRodVisual.update()` where adjusting the range slider (or receiving block entity sync updates) with active kinetic input repeatedly re-applied `rotateToFace()` on the Flywheel `RotatingInstance` quaternion.
