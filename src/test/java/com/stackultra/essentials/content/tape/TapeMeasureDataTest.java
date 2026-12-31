@@ -109,4 +109,82 @@ class TapeMeasureDataTest {
         TapeMeasureData d = TapeMeasureData.of(Optional.empty(), Optional.of(BlockPos.ZERO), Optional.of(OVERWORLD));
         assertSame(TapeMeasureData.EMPTY, d);
     }
+
+    @Test
+    void modeCyclingAndClearingPreserveModeCleanly() {
+        TapeMeasureData box = TapeMeasureData.EMPTY;
+        assertEquals(TapeMeasureData.Mode.BOX, box.mode());
+        assertTrue(box.isDefault());
+
+        TapeMeasureData circle = box.cycleMode();
+        assertEquals(TapeMeasureData.Mode.CIRCLE, circle.mode());
+        assertTrue(circle.isEmpty());
+        assertFalse(circle.isDefault());
+
+        TapeMeasureData started = circle.withStart(new BlockPos(10, 64, 10), OVERWORLD);
+        assertEquals(TapeMeasureData.Mode.CIRCLE, started.mode());
+        assertFalse(started.isEmpty());
+        assertFalse(started.isComplete());
+
+        TapeMeasureData done = started.withB(new BlockPos(13, 70, 14));
+        assertEquals(TapeMeasureData.Mode.CIRCLE, done.mode());
+        assertTrue(done.isComplete());
+        assertTrue(done.measurement().isEmpty(), "circle mode must not return cuboid measurement");
+
+        TapeMeasureData.CircleMeasurement c = done.circleMeasurement().orElseThrow();
+        assertEquals(new BlockPos(10, 64, 10), c.center());
+        assertEquals(5, c.radius(), "3-4-5 horizontal triangle yields radius 5");
+        assertEquals(11, c.diameter());
+
+        TapeMeasureData cleared = done.cleared();
+        assertEquals(TapeMeasureData.Mode.CIRCLE, cleared.mode(), "clearing must preserve active mode");
+        assertTrue(cleared.isEmpty());
+
+        TapeMeasureData backToBox = cleared.cycleMode();
+        assertSame(TapeMeasureData.EMPTY, backToBox);
+    }
+
+    @Test
+    void voxelCircleOutlineMatchesStandardMinecraftCirclesAndSymmetry() {
+        // Radius 0 -> single center block
+        TapeMeasureData.CircleMeasurement r0 = new TapeMeasureData.CircleMeasurement(new BlockPos(4, 70, -2), 0);
+        assertEquals(1, r0.diameter());
+        assertEquals(java.util.List.of(new BlockPos(4, 70, -2)), r0.outlineBlocks());
+
+        // Radius 2 (diameter 5) -> classic 12-block Minecraft circle
+        TapeMeasureData.CircleMeasurement r2 = new TapeMeasureData.CircleMeasurement(BlockPos.ZERO, 2);
+        assertEquals(5, r2.diameter());
+        assertEquals(12, r2.blockCount());
+
+        // Radius 3 (diameter 7) -> classic 16-block Minecraft circle
+        TapeMeasureData.CircleMeasurement r3 = new TapeMeasureData.CircleMeasurement(BlockPos.ZERO, 3);
+        assertEquals(7, r3.diameter());
+        assertEquals(16, r3.blockCount());
+
+        // Radius 5 (diameter 11) -> 28-block circle, all on center Y, 8-way symmetric, no duplicates
+        BlockPos center = new BlockPos(12, 80, -7);
+        TapeMeasureData.CircleMeasurement r5 = new TapeMeasureData.CircleMeasurement(center, 5);
+        assertEquals(11, r5.diameter());
+        java.util.List<BlockPos> blocks = r5.outlineBlocks();
+        assertEquals(28, blocks.size());
+        java.util.Set<BlockPos> set = new java.util.HashSet<>(blocks);
+        assertEquals(blocks.size(), set.size(), "outline must not contain duplicates");
+        for (BlockPos p : blocks) {
+            assertEquals(center.getY(), p.getY(), "all circle blocks must lie on center Y");
+            int dx = p.getX() - center.getX();
+            int dz = p.getZ() - center.getZ();
+            assertTrue(set.contains(new BlockPos(center.getX() - dx, center.getY(), center.getZ() + dz)));
+            assertTrue(set.contains(new BlockPos(center.getX() + dx, center.getY(), center.getZ() - dz)));
+            assertTrue(set.contains(new BlockPos(center.getX() + dz, center.getY(), center.getZ() + dx)));
+        }
+    }
+
+    @Test
+    void circleRadiusIsClampedToMax() {
+        TapeMeasureData.CircleMeasurement huge =
+                TapeMeasureData.CircleMeasurement.fromPoints(BlockPos.ZERO, new BlockPos(500, 0, 500));
+        assertEquals(TapeMeasureData.CircleMeasurement.MAX_RADIUS, huge.radius());
+        assertEquals(TapeMeasureData.CircleMeasurement.MAX_RADIUS * 2 + 1, huge.diameter());
+        assertTrue(huge.blockCount() > 0);
+    }
 }

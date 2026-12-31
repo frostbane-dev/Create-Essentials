@@ -20,13 +20,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Client-only hologram for the Brass Tape Measure, drawn with Create/Catnip's {@link Outliner}.
  * Finds the first tape measure in the local player's inventory whose measurement belongs to the
- * current dimension and keeps its outlines alive each tick (outlines fade out automatically once
- * they stop being refreshed).
+ * current dimension and keeps its cuboid or circle guide outlines alive each tick, explicitly
+ * clearing stale outline slots when canceled, cleared, or switching modes.
  */
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = CreateEssentials.MOD_ID, value = Dist.CLIENT)
@@ -44,8 +45,10 @@ public final class TapeMeasureClientHandler {
     private static final Object SLOT_BOX = new Object();
     private static final Object SLOT_CENTER = new Object();
     private static final Object SLOT_PREVIEW = new Object();
+    private static final Object SLOT_CIRCLE = new Object();
 
     private static boolean wasShowingTapeHud = false;
+    private static boolean hasActiveOutlines = false;
 
     private TapeMeasureClientHandler() {
     }
@@ -55,6 +58,7 @@ public final class TapeMeasureClientHandler {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) {
+            clearAllOutlines();
             wasShowingTapeHud = false;
             return;
         }
@@ -67,38 +71,15 @@ public final class TapeMeasureClientHandler {
         if (!tape.isEmpty()) {
             TapeMeasureData data = BrassTapeMeasureItem.getData(tape);
             Outliner outliner = Outliner.getInstance();
+            hasActiveOutlines = true;
 
-            if (data.isComplete()) {
-                TapeMeasureData.Measurement m = data.measurement().orElseThrow();
-                outliner.showAABB(SLOT_BOX, box(m.min(), m.max()).inflate(INFLATE))
-                        .colored(BRASS)
-                        .lineWidth(OUTER_WIDTH);
-                outliner.showAABB(SLOT_CENTER, box(m.centerMin(), m.centerMax()).deflate(INFLATE * 4))
-                        .colored(CENTER)
-                        .lineWidth(INNER_WIDTH);
-                if (isHeld(player, tape)) {
-                    player.displayClientMessage(BrassTapeMeasureItem.summary(m).withStyle(ChatFormatting.GOLD), true);
-                    showingHud = true;
-                }
+            if (data.mode() == TapeMeasureData.Mode.CIRCLE) {
+                showingHud = renderCircle(mc, player, tape, data, outliner);
             } else {
-                BlockPos a = data.posA().orElseThrow();
-                outliner.showAABB(SLOT_A, box(a, a).inflate(INFLATE))
-                        .colored(BRASS_SOFT)
-                        .lineWidth(INNER_WIDTH);
-
-                if (isHeld(player, tape)) {
-                    HitResult hit = mc.hitResult;
-                    if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
-                        TapeMeasureData.Measurement preview = new TapeMeasureData.Measurement(a, bhr.getBlockPos());
-                        outliner.showAABB(SLOT_PREVIEW, box(preview.min(), preview.max()).inflate(INFLATE * 2))
-                                .colored(BRASS)
-                                .lineWidth(OUTER_WIDTH);
-                        player.displayClientMessage(Component.translatable("createessentials.brass_tape_measure.preview",
-                                preview.sizeString(), preview.volume()).withStyle(ChatFormatting.YELLOW), true);
-                        showingHud = true;
-                    }
-                }
+                showingHud = renderCuboid(mc, player, tape, data, outliner);
             }
+        } else {
+            clearAllOutlines();
         }
 
         if (showingHud) {
@@ -109,6 +90,120 @@ public final class TapeMeasureClientHandler {
             }
             wasShowingTapeHud = false;
         }
+    }
+
+    @SubscribeEvent
+    public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        clearAllOutlines();
+        wasShowingTapeHud = false;
+    }
+
+    private static boolean renderCuboid(
+            Minecraft mc,
+            LocalPlayer player,
+            ItemStack tape,
+            TapeMeasureData data,
+            Outliner outliner
+    ) {
+        outliner.remove(SLOT_CIRCLE);
+
+        if (data.isComplete()) {
+            outliner.remove(SLOT_A);
+            outliner.remove(SLOT_PREVIEW);
+            TapeMeasureData.Measurement m = data.measurement().orElseThrow();
+            outliner.showAABB(SLOT_BOX, box(m.min(), m.max()).inflate(INFLATE))
+                    .colored(BRASS)
+                    .lineWidth(OUTER_WIDTH);
+            outliner.showAABB(SLOT_CENTER, box(m.centerMin(), m.centerMax()).deflate(INFLATE * 4))
+                    .colored(CENTER)
+                    .lineWidth(INNER_WIDTH);
+            if (isHeld(player, tape)) {
+                player.displayClientMessage(BrassTapeMeasureItem.summary(m).withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+            return false;
+        }
+
+        outliner.remove(SLOT_BOX);
+        outliner.remove(SLOT_CENTER);
+        BlockPos a = data.posA().orElseThrow();
+        outliner.showAABB(SLOT_A, box(a, a).inflate(INFLATE))
+                .colored(BRASS_SOFT)
+                .lineWidth(INNER_WIDTH);
+
+        if (isHeld(player, tape)) {
+            HitResult hit = mc.hitResult;
+            if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
+                TapeMeasureData.Measurement preview = new TapeMeasureData.Measurement(a, bhr.getBlockPos());
+                outliner.showAABB(SLOT_PREVIEW, box(preview.min(), preview.max()).inflate(INFLATE * 2))
+                        .colored(BRASS)
+                        .lineWidth(OUTER_WIDTH);
+                player.displayClientMessage(Component.translatable("createessentials.brass_tape_measure.preview",
+                        preview.sizeString(), preview.volume()).withStyle(ChatFormatting.YELLOW), true);
+                return true;
+            }
+        }
+        outliner.remove(SLOT_PREVIEW);
+        return false;
+    }
+
+    private static boolean renderCircle(
+            Minecraft mc,
+            LocalPlayer player,
+            ItemStack tape,
+            TapeMeasureData data,
+            Outliner outliner
+    ) {
+        outliner.remove(SLOT_A);
+        outliner.remove(SLOT_BOX);
+        outliner.remove(SLOT_PREVIEW);
+
+        if (data.isComplete()) {
+            TapeMeasureData.CircleMeasurement circle = data.circleMeasurement().orElseThrow();
+            outliner.showCluster(SLOT_CIRCLE, circle.outlineBlocks())
+                    .colored(BRASS)
+                    .lineWidth(OUTER_WIDTH);
+            outliner.showAABB(SLOT_CENTER, box(circle.center(), circle.center()).deflate(INFLATE * 4))
+                    .colored(CENTER)
+                    .lineWidth(INNER_WIDTH);
+            if (isHeld(player, tape)) {
+                player.displayClientMessage(BrassTapeMeasureItem.circleSummary(circle).withStyle(ChatFormatting.GOLD), true);
+                return true;
+            }
+            return false;
+        }
+
+        BlockPos center = data.posA().orElseThrow();
+        outliner.showAABB(SLOT_CENTER, box(center, center).deflate(INFLATE * 4))
+                .colored(CENTER)
+                .lineWidth(INNER_WIDTH);
+
+        if (isHeld(player, tape)) {
+            HitResult hit = mc.hitResult;
+            if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
+                TapeMeasureData.CircleMeasurement preview =
+                        TapeMeasureData.CircleMeasurement.fromPoints(center, bhr.getBlockPos());
+                outliner.showCluster(SLOT_CIRCLE, preview.outlineBlocks())
+                        .colored(BRASS)
+                        .lineWidth(OUTER_WIDTH);
+                player.displayClientMessage(BrassTapeMeasureItem.circlePreview(preview).withStyle(ChatFormatting.YELLOW), true);
+                return true;
+            }
+        }
+        outliner.remove(SLOT_CIRCLE);
+        return false;
+    }
+
+    private static void clearAllOutlines() {
+        if (!hasActiveOutlines)
+            return;
+        Outliner outliner = Outliner.getInstance();
+        outliner.remove(SLOT_A);
+        outliner.remove(SLOT_BOX);
+        outliner.remove(SLOT_CENTER);
+        outliner.remove(SLOT_PREVIEW);
+        outliner.remove(SLOT_CIRCLE);
+        hasActiveOutlines = false;
     }
 
     /** Main hand, then offhand, then the rest of the inventory. */

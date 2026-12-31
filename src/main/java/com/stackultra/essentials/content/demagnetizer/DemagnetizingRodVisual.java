@@ -35,10 +35,7 @@ public class DemagnetizingRodVisual extends KineticBlockEntityVisual<Demagnetizi
 
     @Override
     public void update(float pt) {
-        Direction shaftFace = blockState.getValue(DemagnetizingRodBlock.FACING).getOpposite();
-        shaft.setup(blockEntity)
-                .rotateToFace(Direction.SOUTH, shaftFace)
-                .setChanged();
+        shaft.setup(blockEntity).setChanged();
     }
 
     @Override
